@@ -1,0 +1,29 @@
+{
+  "name": "zcode-prism",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "description": "Independent Windows ZCode appearance companion, adapted from Codex Prism",
+  "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiaoqit5-design/zode-prism.git"
+  },
+  "homepage": "https://github.com/xiaoqit5-design/zode-prism#readme",
+  "bugs": {
+    "url": "https://github.com/xiaoqit5-design/zode-prism/issues"
+  },
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "launch": "node bin/zcode-prism.mjs launch",
+    "install": "node bin/zcode-prism.mjs install",
+    "status": "node bin/zcode-prism.mjs status",
+    "stop": "node bin/zcode-prism.mjs stop",
+    "uninstall": "node bin/zcode-prism.mjs uninstall",
+    "update:pack": "node tools/publisher.mjs pack",
+    "update:reset": "node bin/zcode-prism.mjs reset-ui",
+    "update:key": "node tools/publisher.mjs init",
+    "test:gates": "node tools/privacy-gate.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}

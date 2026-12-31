@@ -1,0 +1,6 @@
+# Keep working trees byte-identical to the repository on every platform: signed UI
+# files are hashed exactly as stored, regardless of core.autocrlf.
+* text=auto eol=lf
+*.mp4 binary
+*.jpg binary
+*.png binary

@@ -1,0 +1,61 @@
+/* Zcode Prism: bridge Prism optical tokens to ZCode semantic surfaces. */
+html[data-zcode-prism-enabled="1"]:not([data-zcode-prism-skin="host"]) {
+  --color-background:var(--cp-bg)!important;
+  --color-background-alt:var(--cp-card)!important;
+  --color-background-win-alt:var(--cp-side)!important;
+  --color-panel:var(--cp-card)!important;
+  --color-sidebar:var(--cp-side)!important;
+  --color-card:var(--cp-card)!important;
+  --color-card-selected:color-mix(in srgb,var(--cp-tint) 12%,var(--cp-card))!important;
+  --color-popover:var(--cp-card)!important;
+  --color-input:var(--cp-panel)!important;
+  --color-input-focused:var(--cp-panel)!important;
+  --color-input-border:var(--cp-line)!important;
+  --color-input-border-hover:color-mix(in srgb,var(--cp-tint) 40%,transparent)!important;
+  --color-input-border-focused:var(--cp-tint)!important;
+  --color-foreground:var(--cp-ink)!important;
+  --color-foreground-subtle:color-mix(in srgb,var(--cp-ink) 65%,var(--cp-bg))!important;
+  --color-foreground-subtlest:color-mix(in srgb,var(--cp-ink) 48%,var(--cp-bg))!important;
+  --color-foreground-inverse:var(--cp-bg)!important;
+  --color-primary:var(--cp-tint)!important;
+  --color-primary-foreground:var(--cp-bg)!important;
+  --color-brand:var(--cp-tint)!important;
+  --color-accent:var(--cp-tint)!important;
+  --color-secondary:color-mix(in srgb,var(--cp-tint) 14%,var(--cp-card))!important;
+  --color-border:var(--cp-line)!important;
+}
+/* The native-color choice uses pre-injection samples, avoiding circular variable references. */
+html[data-zcode-prism-skin="host"] {
+  --cp-bg:var(--zp-native-bg)!important;--cp-side:var(--zp-native-side)!important;
+  --cp-card:var(--zp-native-card)!important;--cp-ink:var(--zp-native-ink)!important;--cp-tint:var(--zp-native-accent)!important;
+}
+html[data-zcode-prism-enabled="1"][data-zcode-prism-wallpaper="1"] {
+  --color-background:transparent!important;
+  --color-background-alt:color-mix(in srgb,var(--cp-bg) calc(var(--zcode-prism-panel-alpha)*100%),transparent)!important;
+  --color-background-win-alt:transparent!important;
+  --color-sidebar:color-mix(in srgb,var(--cp-side) calc(var(--zcode-prism-sidebar-alpha,.24)*100%),transparent)!important;
+  --color-panel:var(--color-background-alt)!important;
+  --color-surface:var(--color-background-alt)!important;
+  --color-card:var(--color-background-alt)!important;
+  --color-input:var(--cp-panel)!important;
+  --color-input-focused:var(--cp-panel)!important;
+}
+html[data-zcode-prism-enabled="1"][data-zcode-prism-wallpaper="1"] :is(body,#root,#root > .h-dvh,[data-workspace-shell],[data-workspace-conversation-frame],#conversation,[data-testid="v4-pane-shell-workspace-main"],.chat-composer-input-surface) {
+  background:transparent!important;
+}
+html[data-zcode-prism-enabled="1"][data-zcode-prism-wallpaper="1"] [data-workspace-conversation-frame] {box-shadow:none!important}
+html[data-zcode-prism-enabled="1"][data-zcode-prism-wallpaper="1"] [data-zcode-prism-window-surface] {background:transparent!important;backdrop-filter:none!important}
+html[data-zcode-prism-enabled="1"][data-zcode-prism-wallpaper="1"] #root [data-workspace-sidebar-panel][data-app-shell-left-panel-appearance] {
+  background:var(--color-sidebar)!important;backdrop-filter:blur(7px) saturate(1.08)!important;box-shadow:none!important;
+}
+html[data-zcode-prism-enabled="1"][data-zcode-prism-wallpaper="1"] #root [data-app-shell-frame] {background:transparent!important}
+html[data-zcode-prism-enabled="1"] [data-workspace-sidebar-panel] {background:var(--color-sidebar,var(--cp-side))!important}
+html[data-zcode-prism-enabled="1"] [data-app-shell-main-surface] {border-radius:var(--cp-radius)}
+html[data-zcode-prism-enabled="1"] [data-testid="v4-composer"] {overflow:visible!important}
+html[data-zcode-prism-enabled="1"] [data-composer-layout] {border-radius:var(--cp-radius)!important;overflow:visible!important}
+html[data-zcode-prism-enabled="1"] .chat-composer-input-surface {border-radius:var(--cp-radius)!important}
+html[data-zcode-prism-enabled="1"] [data-workspace-header-variant] {background:transparent!important}
+html[data-zcode-prism-enabled="1"][data-zcode-prism-wallpaper="1"] [data-testid="workspace-header"] {background:color-mix(in srgb,var(--cp-bg) 35%,transparent)!important}
+html[data-zcode-prism-enabled="1"] #zcode-prism-dock-host {z-index:2147483000!important}
+html[data-zcode-prism-enabled="1"][data-zcode-prism-theme="light"] [data-testid="v4-composer-send"] {color:var(--cp-bg)}
+#zcode-prism-mascot-host :is([data-mascot-id="doraemon"],[data-mascot-id="pikachu"],[data-mascot-id="totoro"]) .cp-rig-mascot-canvas {image-rendering:auto}

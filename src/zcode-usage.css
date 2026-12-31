@@ -1,0 +1,24 @@
+/* The capsule is an inline sibling immediately before the native model selector. */
+html[data-zcode-prism-enabled="1"] #root [data-composer-surface-variant] .cp-usage[data-zp-usage] {
+  position:relative!important;transform:none!important;margin:0 3px 0 0!important;
+  align-self:center;flex-shrink:0;max-width:100%;z-index:35;padding:2px;
+  font-size:11px;line-height:18px;overflow:visible;
+}
+[data-zp-usage-slot] {overflow:visible!important}
+.cp-usage[data-zp-usage][hidden] {display:none!important}
+.cp-usage[data-zp-usage][data-zp-size="compact"] :is([data-zp-metric="cache"],[data-zp-metric="context"])>span {display:none}
+.cp-usage[data-zp-usage][data-zp-size="tiny"]>[data-zp-metric] {display:none!important}
+.cp-usage[data-zp-usage][data-zp-size="tiny"]::after {content:attr(data-zp-compact-label);padding:0 6px;color:var(--cp-tint)}
+.cp-usage[data-zp-usage] [hidden] {display:none!important}
+.cp-usage[data-zp-usage] [data-zp-metric="cache"] {cursor:help;outline-offset:2px;border-radius:8px}
+.cp-usage[data-zp-usage] .zp-usage-details {
+  position:absolute;bottom:calc(100% + 9px);right:0;width:300px;max-width:calc(100vw - 32px);
+  padding:14px;border-radius:14px;background:var(--cp-card);color:var(--cp-ink);
+  border:1px solid var(--cp-line);box-shadow:0 10px 38px var(--cp-shade);pointer-events:auto;
+  white-space:normal;user-select:text;font:12px/1.5 system-ui,sans-serif;
+}
+.zp-usage-details>strong {font-size:11px;font-weight:600;opacity:.8}
+.zp-usage-details .zp-cache-line {display:grid;grid-template-columns:1fr auto;gap:3px;padding:9px 0 3px}
+.zp-usage-details .zp-cache-line small {grid-column:1/-1;font-size:10px;opacity:.65}
+.zp-usage-details .zp-cache-line[data-selected="true"] b {color:var(--cp-tint)}
+[data-zcode-prism-native-ring-hidden] {display:none!important}
