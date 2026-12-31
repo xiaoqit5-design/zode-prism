@@ -1,12 +1,12 @@
 /* Obsidian Prism © 2026 RMvdesi · GPL-3.0-only · RMvdesi/obsidian-prism @ 7a8f205
  * Adapted for Codex Prism, 2026-12-14. Private renderer scope and Codex DOM bindings. */
-/* Zcode Prism · 2026-12-31: preserve bond progress for seven species. */
+/* Zcode Prism · 2026-12-31: preserve bond progress for eight species. */
 const bondCore = (function (G) {
   'use strict';
 
   const STORAGE_KEY = 'codex-prism:mascot-bond-v1';
   const EVENT_NAME = 'codex-prism:mascot-bond-updated';
-  const PET_SPECIES = Object.freeze(['clawd', 'cat', 'dragon', 'whale','doraemon','pikachu','totoro']);
+  const PET_SPECIES = Object.freeze(['clawd', 'cat', 'dragon', 'whale','doraemon','pikachu','totoro','xiaohu']);
   const PET_SET = new Set(PET_SPECIES);
   const { isFinite: isFin } = Number;
   const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

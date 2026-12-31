@@ -303,7 +303,8 @@ svg { flex:none; }
 .pet-gallery [data-species="doraemon"], .team-slots [data-species="doraemon"] { --coat:#54c7f2; }
 .pet-gallery [data-species="pikachu"], .team-slots [data-species="pikachu"] { --coat:#f5d454; }
 .pet-gallery [data-species="totoro"], .team-slots [data-species="totoro"] { --coat:#a0b4a8; }
-.pet-gallery :is([data-species="doraemon"],[data-species="pikachu"],[data-species="totoro"]) .portrait { image-rendering:auto; }
+.pet-gallery [data-species="xiaohu"], .team-slots [data-species="xiaohu"] { --coat:#c9a98c; }
+.pet-gallery :is([data-species="doraemon"],[data-species="pikachu"],[data-species="totoro"],[data-species="xiaohu"]) .portrait { image-rendering:auto; }
 .pet-gallery .portrait-button {
   position:relative; isolation:isolate; padding:11px 0 9px;
   background:linear-gradient(155deg,color-mix(in srgb,var(--coat) 11%,transparent),transparent 78%),var(--group-bg);

@@ -29,14 +29,16 @@ test('full Prism bundle parses and includes original gallery and video controls'
   assert(!source.includes("location.protocol !== 'app:'"));
 });
 test('anime species persist independently and mixed teams stay capped at four',()=>{
-  for(const species of ['doraemon','pikachu','totoro'])assert.equal(normalize({mascot:{species}}).mascot.species,species);
-  const c=normalize({mascot:{customTeam:true,lineup:['doraemon','pikachu','totoro','cat','clawd','pikachu']}});
-  assert.deepEqual(c.mascot.lineup,['doraemon','pikachu','totoro','cat']);
+  for(const species of ['doraemon','pikachu','totoro','xiaohu'])assert.equal(normalize({mascot:{species}}).mascot.species,species);
+  assert.equal(normalize({mascot:{species:'小虎'}}).mascot.species,'cat');
+  const c=normalize({mascot:{customTeam:true,lineup:['doraemon','pikachu','totoro','xiaohu','cat','clawd','pikachu']}});
+  assert.deepEqual(c.mascot.lineup,['doraemon','pikachu','totoro','xiaohu']);
+  assert.ok(c.mascot.winterPets.includes('xiaohu'));
 });
 test('vector characters retain distinct expressions, reuse frames, and fit the existing stage',()=>{
   const context=createContext({});new Script(fs.readFileSync(new URL('../src/anime-pets.js',import.meta.url),'utf8')+';globalThis.art=animePets;').runInContext(context);
   const signatures=new Set();
-  for(const kind of ['doraemon','pikachu','totoro']){
+  for(const kind of ['doraemon','pikachu','totoro','xiaohu']){
     const idle=context.art.layers(kind,'idle',0,{noShadow:true})[0];signatures.add(idle.signature);
     const sleeping=context.art.layers(kind,'sleep',0,{noShadow:true})[0];
     const blink=context.art.layers(kind,'idle',0,{noShadow:true,blink:true})[0];
@@ -47,7 +49,23 @@ test('vector characters retain distinct expressions, reuse frames, and fit the e
     assert.equal(idle,context.art.layers(kind,'idle',0,{noShadow:true})[0]);
     assert((17+idle.oy)*3>=0);assert((17+idle.oy+idle.h)*3<=84);
   }
-  assert.equal(signatures.size,3);
+  assert.equal(signatures.size,4);
+});
+test('小虎 paints every state on a recorded canvas: ruffled collar, ringed tail and winter scarf',()=>{
+  const context=createContext({Path2D:class{constructor(d){this.d=d;}}});new Script(fs.readFileSync(new URL('../src/anime-pets.js',import.meta.url),'utf8')+';globalThis.art=animePets;').runInContext(context);
+  const calls=[];
+  const ctx=new Proxy({},{get:(t,k)=>k in t?t[k]:(...a)=>{calls.push(k);},set:(t,k,v)=>{t[k]=v;return true;}});
+  const paint=(pose,opts={})=>{calls.length=0;for(const part of context.art.layers('xiaohu',pose,0,{noShadow:true,...opts}))if(part.vector)context.art.paint(ctx,part,0,0,part.w*9,part.h*9);return calls;};
+  const ellipses=(pose,opts)=>paint(pose,opts).filter(k=>k==='ellipse').length,strokes=(pose,opts)=>paint(pose,opts).filter(k=>k==='stroke').length;
+  // Hind feet 2, collar scallops 6, eye patches 2, eye discs 10 and the nose highlight 1.
+  assert.equal(ellipses('idle'),21);
+  // Closed eyes drop the ten discs; a happy 小虎 lifts two cream paws and shows a tongue.
+  assert.equal(ellipses('idle',{blink:true}),11);
+  assert.equal(ellipses('sleep'),11);
+  assert.equal(ellipses('happy'),14);
+  // The scarf adds three outlined strokes on top of the striped coat and ringed tail.
+  assert.equal(strokes('idle',{winter:true}),strokes('idle')+3);
+  assert.ok(strokes('idle')>20);
 });
 test('old settings and wallpaper migrate once with a recoverable backup; gallery survives reset',()=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'zcode-prism-config-'));

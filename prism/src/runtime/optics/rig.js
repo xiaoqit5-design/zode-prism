@@ -1183,10 +1183,10 @@ const mascotRig = (function (G) {
   }
 
   // Mascot roster codec (5 presets + dual alias, 0/1 flags, max 4)
-  const MASCOT_SPECIES_ORDER = ['c', 'k', 'd', 'w', 'a', 'p', 't'];
+  const MASCOT_SPECIES_ORDER = ['c', 'k', 'd', 'w', 'a', 'p', 't', 'x'];
   const MASCOT_MAX_PER_SPECIES = 1;
   const MASCOT_MAX_TOTAL = 4;
-  const mkR = (c, k, d, w, m) => ({ c, k, d, w, a:0,p:0,t:0,minis: !!m });
+  const mkR = (c, k, d, w, m) => ({ c, k, d, w, a:0,p:0,t:0,x:0,minis: !!m });
   const MASCOT_PRESET_MAP = { off: mkR(0, 0, 0, 0), crab: mkR(1, 1, 0, 0), dual: mkR(1, 1, 0, 0), minis: mkR(1, 1, 0, 0, 1), quad: mkR(1, 1, 1, 1), 'quad-minis': mkR(1, 1, 1, 1, 1) };
 
   function parseMascotSpec(raw) {
@@ -1194,7 +1194,7 @@ const mascotRig = (function (G) {
     if (typeof raw !== 'string') return null;
     if (hasOwn(MASCOT_PRESET_MAP, raw)) return { ...MASCOT_PRESET_MAP[raw] };
     if (!raw.startsWith('r:') || raw.length <= 2) return null;
-    const m = /^r:(?:([ckdwapt][0-4](?:,[ckdwapt][0-4])*)?(\+m)?)$/.exec(raw);
+    const m = /^r:(?:([ckdwaptx][0-4](?:,[ckdwaptx][0-4])*)?(\+m)?)$/.exec(raw);
     if (!m) return null;
     const out = mkR(0, 0, 0, 0, m[2]);
     const seen = new Set();
@@ -1228,8 +1228,8 @@ const mascotRig = (function (G) {
     const minis = Boolean(src.minis);
     const total = Object.values(counts).reduce((sum,n)=>sum+n,0);
     if (total === 0 && !minis) return 'off';
-    if (!counts.a&&!counts.p&&!counts.t&&counts.c === 1 && counts.k === 1 && counts.d === 0 && counts.w === 0) return minis ? 'minis' : 'crab';
-    if (!counts.a&&!counts.p&&!counts.t&&counts.c === 1 && counts.k === 1 && counts.d === 1 && counts.w === 1) return minis ? 'quad-minis' : 'quad';
+    if (!counts.a&&!counts.p&&!counts.t&&!counts.x&&counts.c === 1 && counts.k === 1 && counts.d === 0 && counts.w === 0) return minis ? 'minis' : 'crab';
+    if (!counts.a&&!counts.p&&!counts.t&&!counts.x&&counts.c === 1 && counts.k === 1 && counts.d === 1 && counts.w === 1) return minis ? 'quad-minis' : 'quad';
     const parts = [];
     for (const sp of MASCOT_SPECIES_ORDER) {
       if (counts[sp] > 0) parts.push(sp + counts[sp]);
@@ -1361,6 +1361,7 @@ const mascotRig = (function (G) {
       { key: 'a', kind: 'doraemon', label: '哆啦A梦', basePhase: 7 },
       { key: 'p', kind: 'pikachu', label: '皮卡丘', basePhase: 18 },
       { key: 't', kind: 'totoro', label: '龙猫', basePhase: 27 },
+      { key: 'x', kind: 'xiaohu', label: '小虎', basePhase: 12 },
     ];
     const buildRosterSpecs = (r) => {
       const specs = [];

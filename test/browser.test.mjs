@@ -133,13 +133,13 @@ test('real daemon + isolated Chromium: original dock, scenes, gallery, video, pe
     await wait(()=>E(`document.querySelector('#zcode-prism-wallpaper-layer video')?.readyState>=2`),'imported video did not decode');
     await click('本地');assert.equal(await E(`${Q}.querySelectorAll('.scene-tile').length`),2);
     // Pets use the original multi-actor rig, ornaments and interactive controls.
-    await click('伙伴');assert.equal(await E(`${Q}.querySelectorAll('.portrait-button').length`),7);
+    await click('伙伴');assert.equal(await E(`${Q}.querySelectorAll('.portrait-button').length`),8);
     assert.equal(await E(`${Q}.querySelector('[aria-label="任务联动"]')===null`),true);
     await wait(()=>E(`!!document.querySelector('#zcode-prism-mascot-host canvas')`),'original companion rig not mounted');
     await click('双宠');await wait(()=>readConfig().mascot.group==='pair','pet group not saved');
     assert.equal(await E(`document.querySelectorAll('#zcode-prism-mascot-host canvas').length>=2`),true);
     await click('单只');
-    for(const [kind,label]of [['doraemon','哆啦A梦'],['pikachu','皮卡丘'],['totoro','龙猫']]){
+    for(const [kind,label]of [['xiaohu','小虎'],['doraemon','哆啦A梦'],['pikachu','皮卡丘'],['totoro','龙猫']]){
       await click(label);await wait(()=>readConfig().mascot.species===kind,label+' selection not persisted');
       await wait(()=>E(`!!document.querySelector('[data-mascot-id="${kind}"] canvas')`),label+' actor not mounted');
       const pixels=await E(`(()=>{const c=document.querySelector('[data-mascot-id="${kind}"] canvas');return c.getContext('2d').getImageData(0,0,c.width,c.height).data.filter((v,i)=>i%4===3&&v>0).length})()`);
@@ -156,6 +156,11 @@ test('real daemon + isolated Chromium: original dock, scenes, gallery, video, pe
     await click('紫猫');await wait(()=>readConfig().mascot.lineup.length===3,'remove custom member failed');
     for(const kind of ['doraemon','pikachu','totoro'])assert(readConfig().mascot.lineup.includes(kind));
     await wait(()=>E(`['doraemon','pikachu','totoro'].every(k=>document.querySelector('[data-mascot-id="'+k+'"] canvas'))`),'three anime companions not co-mounted');
+    // 小虎 takes the fourth slot and every actor mounts together, then leaves the trio as it was.
+    await click('小虎');await wait(()=>readConfig().mascot.lineup.length===4,'xiaohu not added to the team');
+    await wait(()=>E(`['doraemon','pikachu','totoro','xiaohu'].every(k=>document.querySelector('[data-mascot-id="'+k+'"] canvas'))`),'four companions not co-mounted');
+    assert.equal(await E(`document.querySelector('[data-mascot-id="xiaohu"]').getAttribute('aria-label')`),'小虎');
+    await click('小虎');await wait(()=>readConfig().mascot.lineup.length===3,'xiaohu not removed');
     await click('摸摸');await new Promise(r=>setTimeout(r,1500));
     const petShot=await s.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.resolve('zcode-prism-pets-preview.png'),Buffer.from(petShot.data,'base64'));
     // Review the native vector drawings at a larger size, without adding test UI to the product.
@@ -163,12 +168,12 @@ test('real daemon + isolated Chromium: original dock, scenes, gallery, video, pe
     await E(`(()=>{${artSource}\nconst root=document.createElement('div');root.id='character-review';root.style.cssText='position:fixed;inset:0;z-index:2147483647;background:radial-gradient(ellipse at 50% 0%,#293345,#10151d 65%);color:#edf3fa;padding:54px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-family:Segoe UI,Microsoft YaHei,sans-serif';
       root.innerHTML='<div style="font-size:12px;letter-spacing:5px;color:#a8b5c9">ZCODE PRISM · ANIME COMPANIONS</div><h1 style="font-size:32px;font-weight:500;margin:12px 0 36px">熟悉的伙伴，新的线条</h1>';
       const grid=document.createElement('div');grid.style.cssText='display:flex;gap:24px';root.append(grid);
-      for(const [kind,name,en,color]of [['doraemon','哆啦A梦','DORAEMON','#67c9ee'],['pikachu','皮卡丘','PIKACHU','#f1d46a'],['totoro','龙猫','TOTORO','#afc4b1']]){
-        const card=document.createElement('section');card.style.cssText='width:312px;border:1px solid #ffffff15;border-radius:24px;padding:28px 24px;background:#ffffff05;text-align:center';
+      for(const [kind,name,en,color]of [['xiaohu','小虎','XIAOHU','#f0a8c0'],['doraemon','哆啦A梦','DORAEMON','#67c9ee'],['pikachu','皮卡丘','PIKACHU','#f1d46a'],['totoro','龙猫','TOTORO','#afc4b1']]){
+        const card=document.createElement('section');card.style.cssText='width:264px;border:1px solid #ffffff15;border-radius:24px;padding:28px 20px;background:#ffffff05;text-align:center';
         const title=document.createElement('div');title.style.cssText='font-size:11px;letter-spacing:3px;color:'+color;title.textContent=en;card.append(title);
         function pic(pose,w,h){const c=document.createElement('canvas');c.width=w*2;c.height=h*2;c.style.cssText='width:'+w+'px;height:'+h+'px';const x=c.getContext('2d');x.scale(2,2);const part=animePets.layers(kind,pose,0,{noShadow:true})[0];animePets.paint(x,part,0,0,w,h);return c;}
-        const hero=pic('idle',210,224);hero.style.margin='16px 0 4px';card.append(hero);const label=document.createElement('h2');label.style.cssText='font-size:21px;font-weight:500;margin:12px 0 20px';label.textContent=name;card.append(label);
-        const row=document.createElement('div');row.style.cssText='display:flex;justify-content:center;gap:16px;border-top:1px solid #ffffff10;padding-top:16px';for(const [pose,label]of [['happy','开心'],['sleep','打盹']]){const item=document.createElement('div');item.append(pic(pose,76,81));const t=document.createElement('div');t.style.cssText='font-size:11px;color:#93a1b7;margin-top:4px';t.textContent=label;item.append(t);row.append(item);}card.append(row);grid.append(card);
+        const hero=pic('idle',200,213);hero.style.margin='14px 0 4px';card.append(hero);const label=document.createElement('h2');label.style.cssText='font-size:21px;font-weight:500;margin:12px 0 20px';label.textContent=name;card.append(label);
+        const row=document.createElement('div');row.style.cssText='display:flex;justify-content:center;gap:16px;border-top:1px solid #ffffff10;padding-top:16px';for(const [pose,label]of [['happy','开心'],['sleep','打盹']]){const item=document.createElement('div');item.append(pic(pose,70,75));const t=document.createElement('div');t.style.cssText='font-size:11px;color:#93a1b7;margin-top:4px';t.textContent=label;item.append(t);row.append(item);}card.append(row);grid.append(card);
       }
       document.body.append(root);})()`);
     const review=await s.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.resolve('zcode-prism-anime-review.png'),Buffer.from(review.data,'base64'));

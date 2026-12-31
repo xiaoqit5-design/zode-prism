@@ -5,7 +5,7 @@
 /* Codex Prism · GPL-3.0-only · 2026-12-14
  * The stage is a sibling of the clipped editor, never part of its editable DOM. */
 /* Zcode Prism · 2026-12-31: extend species registry and retain four simultaneous companions. */
-const petKinds = Object.freeze(['cat','clawd','dragon','whale','doraemon','pikachu','totoro']);
+const petKinds = Object.freeze(['cat','clawd','dragon','whale','doraemon','pikachu','totoro','xiaohu']);
 function petLineup(pet) {
   if (pet.customTeam && pet.lineup.length) return pet.lineup.slice(0,4);
   if (pet.group==='solo') return [pet.species];
@@ -16,8 +16,8 @@ function mountMascotCompanion() {
   let stage, anchor, rig, sleepOnIdle, habitat, lastType = 0;
   let placementFrame;
   let previewTimer, preview, live='idle', station='';
-  const species = { cat: 'k', clawd: 'c', whale: 'w', dragon: 'd',doraemon:'a',pikachu:'p',totoro:'t' };
-  const camps = { cat: 'gemini', clawd: 'claude', whale: 'deepseek', dragon: 'gpt',doraemon:'gpt',pikachu:'gemini',totoro:'claude' };
+  const species = { cat: 'k', clawd: 'c', whale: 'w', dragon: 'd',doraemon:'a',pikachu:'p',totoro:'t',xiaohu:'x' };
+  const camps = { cat: 'gemini', clawd: 'claude', whale: 'deepseek', dragon: 'gpt',doraemon:'gpt',pikachu:'gemini',totoro:'claude',xiaohu:'gemini' };
   // A queued instruction sits on a composer rail. Once accepted, it can
   // appear as the last user bubble in the live turn. Move only the pet stage.
   let messageRoot, messageTurn, messageAnchor, messageFrame=0, messagesDirty=false;

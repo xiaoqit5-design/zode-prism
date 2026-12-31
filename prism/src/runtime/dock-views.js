@@ -417,11 +417,11 @@ function bondPanel() {
   return el('div','bond',heading(text('互动图鉴','Discoveries'),el('span','metric',Object.keys(snapshot.codex).length+' / '+names.length)),
     el('div','setting','Lv. '+level.lv,el('small','',level.xp+' XP')),progress,entries);
 }
-/* Zcode Prism · 2026-12-31: seven portraits, dedicated character previews and a four-member picker. */
+/* Zcode Prism · 2026-12-31: eight portraits, dedicated character previews and a four-member picker. */
 function mascotView(ui) {
   const pet = config.mascot, update = obj => patchConfig({mascot:obj});
   const title = text('桌面伙伴','Companions');
-  const names={cat:text('紫猫','Cat'),clawd:'Clawd',dragon:text('小龙','Dragon'),whale:text('蓝鲸','Whale'),doraemon:text('哆啦A梦','Doraemon'),pikachu:text('皮卡丘','Pikachu'),totoro:text('龙猫','Totoro')};
+  const names={cat:text('紫猫','Cat'),clawd:'Clawd',dragon:text('小龙','Dragon'),whale:text('蓝鲸','Whale'),doraemon:text('哆啦A梦','Doraemon'),pikachu:text('皮卡丘','Pikachu'),totoro:text('龙猫','Totoro'),xiaohu:text('小虎','Xiaohu')};
   const members=petLineup(pet), all=Object.keys(names);
   const custom=text('自由编队','Custom team');
   const winter=text('全员冬装','Winter wardrobe');
