@@ -1,7 +1,67 @@
-/* Zcode Prism · 2026-12-31. Editable, resolution-independent cartoon drawings.
- * Character proportions, faces and expressions are drawn with native Canvas paths.
- * No downloaded artwork, generated bitmap, pixel-grid quantization or network dependency. */
+/* Zcode Prism · 2026-12-31. Canvas characters and locally bundled photo-inspired pet atlases.
+ * Real cats use transparent painted animation frames; procedural art remains an offline fallback. */
 const animePets=(()=>{
+  const crawlKinds=new Set(['pikachu','xiaoman','xiaohu','xiaoxin','xiaokui','shijiu']);
+  const atlasSources=typeof ZCODE_PET_ATLASES==='object'?ZCODE_PET_ATLASES:{};
+  const atlases=new Map(),atlasBounds=new Map();
+  function measureAtlas(img,columns=4,rows=2){
+    const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);
+    const pixels=ctx.getImageData(0,0,c.width,c.height).data,sw=c.width/columns,sh=c.height/rows;
+    return Array.from({length:columns*rows},(_,cell)=>{const x0=Math.ceil(cell%columns*sw),x1=Math.floor((cell%columns+1)*sw),y0=Math.ceil(Math.floor(cell/columns)*sh),y1=Math.floor((Math.floor(cell/columns)+1)*sh);let l=x1,r=x0,t=y1,b=y0;
+      for(let y=y0;y<y1;y+=2)for(let x=x0;x<x1;x+=2)if(pixels[(y*c.width+x)*4+3]>150){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
+      return r>l?{x:Math.max(x0,l-2),y:Math.max(y0,t-2),w:Math.min(x1,r+3)-Math.max(x0,l-2),h:Math.min(y1,b+3)-Math.max(y0,t-2)}:{x:x0,y:y0,w:x1-x0,h:y1-y0};
+    });
+  }
+  if(typeof Image!=='undefined')for(const [kind,url]of Object.entries(atlasSources)){
+    const img=new Image();img.onload=()=>{atlasBounds.set(kind,measureAtlas(img,kind==='cat-jumps'?8:4,kind==='cat-jumps'?5:2));if(typeof doc!=='undefined')doc.dispatchEvent(new Event('zcode-prism-pet-art-ready'));};img.src=url;atlases.set(kind,img);
+  }
+  function idlePose(elapsed){
+    return !Number.isFinite(elapsed)||elapsed<2500?'idle':'crawl';
+  }
+  function bounceStep(x,dir,lo,hi,step){
+    dir=dir<0?-1:1;x=Math.max(lo,Math.min(hi,x));
+    if(hi-lo<2)return {x:(lo+hi)/2,dir,edge:null};
+    const next=x+dir*Math.max(0,step);
+    // Turn only while travelling OUTWARD into an endpoint, never merely
+    // because the current position is still within a tolerance band.
+    if(dir<0&&next<=lo)return {x:lo,dir:1,edge:'left'};
+    if(dir>0&&next>=hi)return {x:hi,dir:-1,edge:'right'};
+    return {x:next,dir,edge:null};
+  }
+  function stepPatrol(state,{x,dir,lo,hi,dt=100,speed=1.2}){
+    dt=Math.max(0,Math.min(500,dt));
+    if(!state.phase){Object.assign(state,{phase:'cruise',legs:0,walkMs:0,sleepLeftMs:0,sleepMs:0});if(x<=lo)dir=1;else if(x>=hi)dir=-1;}
+    if(hi-lo<2)return {x:(lo+hi)/2,dir:dir<0?-1:1,pose:'loaf'};
+    if(state.phase==='sleep'){
+      state.sleepLeftMs=Math.max(0,state.sleepLeftMs-dt);
+      if(state.sleepLeftMs>0)return {x,dir,pose:'sleep'};
+      Object.assign(state,{phase:'cruise',legs:0,walkMs:0});
+    }
+    const step=speed*dt/100;
+    state.walkMs+=dt;
+    const next=bounceStep(x,dir,lo,hi,step);
+    if(next.edge){
+      state.legs=1;state.phase='sleep';state.sleepMs=state.sleepLeftMs=Math.max(100,state.walkMs);
+      return {...next,pose:'sleep'};
+    }
+    return {...next,pose:'crawl'};
+  }
+  function planCrabHop({x,dir,lo,hi,crabs}){
+    dir=dir<0?-1:1;
+    const candidates=crabs.map(c=>({...c,gap:(c.x-x)*dir,closing:12-(c.v||0)*dir}))
+      .filter(c=>c.gap>42&&c.gap<125&&c.closing>0&&(c.gap-50)/c.closing<2.5).sort((a,b)=>a.gap-b.gap);
+    const crab=candidates[0];if(!crab)return null;
+    const predicted=crab.x+(crab.v||0)*1.22;
+    const endX=Math.max(lo,Math.min(hi,predicted+dir*56));
+    if((endX-predicted)*dir<40)return {kind:'yield',crabId:crab.id,dir};
+    return {kind:'hop',crabId:crab.id,dir,startX:x,prepX:Math.max(lo,Math.min(hi,x-dir*2)),endX,elapsed:0,peak:44};
+  }
+  function sampleCrabHop(hop,dt){
+    hop.elapsed+=Math.max(0,Math.min(120,dt));const t=hop.elapsed,dir=hop.dir,prepX=hop.prepX??hop.startX-dir*2;
+    if(t<320){const p=t/320;return {x:hop.startX+(prepX-hop.startX)*p,y:0,rot:0,pose:'jumpCrouch',progress:p,done:false};}
+    if(t<1220){const p=(t-320)/900,start=prepX;return {x:start+(hop.endX-start)*p,y:-4*hop.peak*p*(1-p),rot:dir*(-9+18*p),pose:p<.18?'jumpLaunch':'jumpAir',progress:p,done:false};}
+    const p=Math.min(1,(t-1220)/220);return {x:hop.endX,y:0,rot:dir*9*(1-p)||0,pose:'jumpLand',progress:p,done:p>=1};
+  }
   const palettes={
     doraemon:{'#':'#00a4e3',s:'#0087bd',o:'#273642'},
     pikachu:{'#':'#ffda43',s:'#dcaa30',o:'#59412e'},
@@ -10,6 +70,7 @@ const animePets=(()=>{
     xiaoman:{'#':'#dca15d',s:'#bb7940',o:'#70482e'},
     xiaokui:{'#':'#f5f0e6',s:'#d69350',o:'#353238'},
     xiaoxin:{'#':'#f4f1e7',s:'#968271',o:'#4c403c'},
+    shijiu:{'#':'#ead0a2',s:'#cda56c',o:'#725b42'},
   };
   const cache=new Map();
   function brush(ctx){
@@ -385,24 +446,76 @@ const animePets=(()=>{
     face(90,66);
     if(s.winter){path('M58 108 Q90 121 122 108 L121 116 Q90 130 59 116Z','#8aafc4',edge,1.2);path('M107 121 L118 118 L123 142 L112 145Z','#8aafc4',edge,1.2);}
   }
-  const painters={doraemon,pikachu,totoro,xiaohu,xiaoman,xiaokui,xiaoxin};
+  function shijiu(ctx,s){
+    const {path,oval}=brush(ctx),gold='#e8c896',light='#fff1d7',ink='#917451';
+    oval(138,157,24,24,gold,ink,1.8);oval(90,153,49,38,gold,ink,1.8);oval(90,139,35,33,light,null);
+    path('M50 60 L48 25 Q72 28 78 51 M130 60 L132 25 Q108 28 102 51',gold,ink,1.8);
+    oval(90,79,49,42,gold,ink,1.8);oval(90,103,35,19,light,null);
+    for(const x of [68,112])if(s.closed)path(`M${x-12} 79 Q${x} 87 ${x+12} 79`,null,ink,2);else{oval(x,78,13,14,'#74917c',ink,1.6);oval(x,78,10,12,'#202b2a',null);oval(x-3,74,3.2,3,'#fff',null);}
+    path('M84 97 Q90 93 96 97 L90 104Z','#d5998e',ink,1.2);path('M90 104 Q84 112 78 107 M90 104 Q96 112 102 107',null,ink,1.2);
+    oval(71,185,13,6,light,ink,1.5);oval(109,185,13,6,light,ink,1.5);
+  }
+  const painters={doraemon,pikachu,totoro,xiaohu,xiaoman,xiaokui,xiaoxin,shijiu};
+  function crawlDrawing(ctx,s){
+    const {path,oval}=brush(ctx),pika=s.kind==='pikachu',coat=pika?'#ffda43':palettes[s.kind]['#'],ink=pika?'#70532d':'#73604c',shade=palettes[s.kind].s;
+    const wave=Math.sin(s.step*Math.PI/2);
+    if(pika)path('M56 143 L27 133 L37 120 L16 109 L23 94 L57 116 L46 128 L66 135Z',coat,ink,2);
+    else{path('M60 148 Q22 153 18 127 Q17 119 24 117 Q31 120 28 129 Q35 142 59 136Z',coat,ink,2);}
+    // Far paws move in the opposite diagonal to the near paws.
+    for(const [x,phase]of [[68,0],[113,Math.PI]]){
+      const swing=Math.sin(s.step*Math.PI/2+phase),foot=x+swing*10,lift=Math.max(0,Math.cos(s.step*Math.PI/2+phase))*7;
+      path(`M${x-5} 148 Q${x-11} 165 ${foot-5} ${179-lift} Q${foot+4} ${184-lift} ${foot+11} ${179-lift} L${x+7} 149Z`,shade,ink,1.7);
+    }
+    oval(88,145+wave,43,22,coat,ink,2);
+    if(pika){path('M65 126 L71 137 M77 125 L82 136',null,'#b47b32',4);}
+    for(const [x,phase]of [[63,Math.PI],[115,0]]){
+      const swing=Math.sin(s.step*Math.PI/2+phase),foot=x+swing*11,lift=Math.max(0,Math.cos(s.step*Math.PI/2+phase))*6;
+      path(`M${x-5} 148 Q${x-5} 166 ${foot-6} ${181-lift} Q${foot+5} ${187-lift} ${foot+12} ${180-lift} L${x+9} 149Z`,coat,ink,1.8);
+    }
+    if(pika){
+      path('M116 126 Q107 107 113 83 Q122 98 124 119Z',coat,ink,1.6);path('M113 83 Q121 91 121 101 L111 98Z','#4c4031',null);
+      path('M131 122 Q131 98 144 84 Q149 103 140 128Z',coat,ink,1.6);path('M144 84 Q150 97 145 105 L136 99Z','#4c4031',null);
+      oval(130,137,23,21,coat,ink,1.8);oval(135,145,7,6,'#e96c4f',null);oval(142,132,3.2,4,'#41392b',null);oval(141,131,1,1.3,'#fff',null);
+      path('M151 136 L157 138 L151 140Z','#41392b',null);path('M144 148 Q150 152 154 145',null,ink,1.3);
+    }else{oval(132,140,23,20,coat,ink,1.8);path('M117 125 L117 106 L132 123 M136 123 L145 106 L149 131',coat,ink,1.6);oval(143,136,3,4,ink,null);path('M152 143 L157 145 L151 147Z','#d99b97',null);}
+  }
   function paint(ctx,part,x,y,width,height){
     const s=part.vector;ctx.save();ctx.imageSmoothingEnabled=true;ctx.lineCap='round';ctx.lineJoin='round';
+    const baseAtlas=atlases.get(s.kind),bounds=atlasBounds.get(s.kind),jumpRows={xiaohu:0,xiaoman:1,xiaokui:2,xiaoxin:3,shijiu:4};
+    const dedicatedJump=s.jump&&Object.hasOwn(jumpRows,s.kind)&&atlasBounds.has('cat-jumps');
+    const atlas=dedicatedJump?atlases.get('cat-jumps'):baseAtlas;
+    if(atlas?.complete&&atlas.naturalWidth&&bounds){
+      const p=s.jumpProgress/12;
+      const jumpColumn=s.pose==='jumpCrouch'?(p<.45?0:1):s.pose==='jumpLaunch'?2:s.pose==='jumpAir'?(p<.5?3:4):p<.45?5:p<.85?6:7;
+      const cell=dedicatedJump?jumpRows[s.kind]*8+jumpColumn:s.jump?({jumpCrouch:4,jumpLaunch:5,jumpAir:6,jumpLand:7}[s.pose]??4):s.crawl||s.walking?4+s.step%4:s.sleep?(s.pose==='loaf'?3:2):s.happy?1:0;
+      const box=dedicatedJump?atlasBounds.get('cat-jumps')[cell]:bounds[cell];
+      const scale=Math.min(height*.98/Math.max(bounds[0].h,bounds[1].h),width*.98/Math.max(...bounds.map(b=>b.w)))*(dedicatedJump?(baseAtlas.naturalWidth/4)/(atlas.naturalWidth/8):1);
+      const squash=dedicatedJump?0:s.pose==='jumpCrouch'?-.18*p:s.pose==='jumpLaunch'?.1*(1-p):s.pose==='jumpAir'?-.10:s.pose==='jumpLand'?-.13*Math.sin(p*Math.PI):0;
+      const dw=box.w*scale*(1-squash*.4),dh=box.h*scale*(s.breath?1.004:1)*(1+squash),dx=x+(width-dw)/2,dy=y+height-dh;
+      if((s.crawl||s.walking||s.jump)&&s.dir==='left'){ctx.translate(dx+dw,0);ctx.scale(-1,1);ctx.drawImage(atlas,box.x,box.y,box.w,box.h,0,dy,dw,dh);}
+      else ctx.drawImage(atlas,box.x,box.y,box.w,box.h,dx,dy,dw,dh);
+      if(s.winter&&!s.crawl&&!s.walking&&!s.sleep&&!s.jump){
+        const cx=dx+dw*.5,sy=dy+dh*.40,band=dh*.055;ctx.fillStyle=s.kind==='xiaoxin'?'#7ba9c2':'#ca757b';
+        ctx.beginPath();ctx.roundRect(cx-dw*.21,sy,dw*.42,band,band/2);ctx.fill();ctx.beginPath();ctx.roundRect(cx+dw*.10,sy+band*.6,dw*.08,dh*.17,band/3);ctx.fill();
+      }
+      ctx.restore();return;
+    }
     ctx.translate(x,y);ctx.scale(width/180,height/192);
+    if(s.crawl){if(s.dir==='left'){ctx.translate(180,0);ctx.scale(-1,1);}crawlDrawing(ctx,s);ctx.restore();return;}
     if(s.sleep){ctx.translate(0,19);ctx.scale(1,.90);}
     else if(s.breath){ctx.translate(90,188);ctx.scale(1.006,.993);ctx.translate(-90,-188);}
     painters[s.kind](ctx,s);ctx.restore();
   }
   function layers(kind,pose,tick,opts={},shared={}){
     const sleep=/sleep|loaf|doze|flat/.test(pose),happy=/happy|pet|poke|wave|greet|theater|squash/.test(pose),walking=/walk|march|run/.test(pose);
-    const s={kind,closed:sleep||!!opts.blink||!!opts.blinkStage,happy,walking,step:walking&&!opts.reduced?tick%2:0,winter:!!opts.winter,sleep,breath:!!opts.breath};
+    const crawl=pose==='crawl',jump=/^jump/.test(pose),s={kind,pose,dir:opts.dir||'right',crawl,jump,jumpProgress:jump?Math.round(Math.max(0,Math.min(1,opts.jumpProgress||0))*12):0,closed:sleep||!!opts.blink||!!opts.blinkStage,happy,walking,step:(walking||crawl)&&!opts.reduced?Math.floor(tick/2)%4:0,winter:!!opts.winter,sleep,breath:!!opts.breath};
     const signature=JSON.stringify(s);let part=cache.get(signature);
-    if(!part){part={rows:['.'],ox:-4,oy:-15,w:24,h:25,vector:s,signature};cache.set(signature,part);}
+    if(!part){const photo=Object.hasOwn(atlasSources,kind);part={rows:['.'],ox:photo?-7:-4,oy:-15,w:photo?30:24,h:25,vector:s,signature};cache.set(signature,part);}
     const out=[];if(!opts.noShadow)out.push({rows:['....hhhhhhhhhhhhhhhh....','......hhhhhhhhhhhh......'],ox:-4,oy:9,grounded:true});out.push(part);
     const prop=/[Dd]onut/.test(pose)?shared.props?.donut0:/[Cc]offee/.test(pose)?shared.props?.hotCup0:null;
     if(prop)out.push({...prop,ox:15,oy:3});
     const sym=opts.sym&&shared.syms?.[opts.sym];if(sym)out.push({...sym,ox:17,oy:-12});
     return out;
   }
-  return {palettes,has:kind=>Object.hasOwn(palettes,kind),layers,paint};
+  return {palettes,has:kind=>Object.hasOwn(palettes,kind),canCrawl:kind=>crawlKinds.has(kind),idlePose,bounceStep,stepPatrol,planCrabHop,sampleCrabHop,layers,paint,artReady:()=>[...atlases.values()].every(i=>i.complete&&i.naturalWidth>0&&atlasBounds.size===atlases.size)};
 })();

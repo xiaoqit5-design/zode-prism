@@ -421,7 +421,7 @@ function bondPanel() {
 function mascotView(ui) {
   const pet = config.mascot, update = obj => patchConfig({mascot:obj});
   const title = text('桌面伙伴','Companions');
-  const names={cat:text('紫猫','Cat'),clawd:'Clawd',dragon:text('小龙','Dragon'),whale:text('蓝鲸','Whale'),doraemon:text('哆啦A梦','Doraemon'),pikachu:text('皮卡丘','Pikachu'),totoro:text('龙猫','Totoro'),xiaohu:text('小虎','Xiaohu'),xiaoman:text('小满','Xiaoman'),xiaokui:text('小葵','Xiaokui'),xiaoxin:text('小新','Xiaoxin')};
+  const names={cat:text('紫猫','Cat'),clawd:'Clawd',dragon:text('小龙','Dragon'),whale:text('蓝鲸','Whale'),doraemon:text('哆啦A梦','Doraemon'),pikachu:text('皮卡丘','Pikachu'),totoro:text('龙猫','Totoro'),xiaohu:text('小虎','Xiaohu'),xiaoman:text('小满','Xiaoman'),xiaokui:text('小葵','Xiaokui'),xiaoxin:text('小新','Xiaoxin'),shijiu:text('十九','Shijiu')};
   const members=petLineup(pet), all=Object.keys(names);
   const custom=text('自由编队','Custom team');
   const winter=text('全员冬装','Winter wardrobe');
@@ -524,7 +524,7 @@ function mascotView(ui) {
   const actions = el('div','tricks');
   for (const [k,l] of [['poke',text('摸摸','Pet')],['feedDonut',text('甜甜圈','Donut')],['feedCoffee',text('咖啡','Coffee')],
       ['stack',text('叠叠乐','Stack')],['toss',text('抛高高','Toss')],['theater',text('小剧场','Duet')],
-      ['slash',text('做计划','Plan')],['switch',text('换班','Switch')],['doze',text('打个盹','Nap')]]) {
+      ['slash',text('做计划','Plan')],['switch',text('换班','Switch')],['crawl',text('爬一会','Crawl')],['crabHop',text('试试跳跃','Preview jump')],['doze',text('打个盹','Nap')]]) {
     const play=button('chip',l,()=>{
       if(!mascot.play(k)) ui.toast(text('请先打开带输入框的对话','Open a conversation to play'));
     },icon('play',12),l);
@@ -540,6 +540,8 @@ function mascotView(ui) {
     card(line(sizeTitle,segments(sizeTitle,[['sm',text('小巧','Small')],['md',text('标准','Regular')]],pet.size,v=>update({size:v}))),
       line(tiny,toggle(tiny,pet.minis,v=>update({minis:v}),
         text('在主力桌宠旁显示小螃蟹。','Add small crabs beside the main companions.'))),
+      line(text('空闲爬行与趴睡','Idle crawl and sleep'),toggle(text('空闲爬行与趴睡','Idle crawl and sleep'),pet.idleCrawl,v=>update({idleCrawl:v}))),
+      note(text('皮卡丘和照片猫咪：空闲片刻后沿输入框走到另一端就睡，醒来反向走；睡眠与这一程等长，随后继续走。需开启空闲打盹。','Pikachu and photo cats: walk to the other edge, nap for that travel time, then reverse after waking. Requires idle naps.')),
       line(sleep,toggle(sleep,pet.sleepOnIdle,v=>update({sleepOnIdle:v}),
         text('长时间没有操作时，桌宠会摆出睡觉的姿势。','Let pets take a nap after a long period of inactivity.')))),
     card(heading(taskLabel,toggle(taskLabel,pet.taskReactions,v=>update({taskReactions:v}),

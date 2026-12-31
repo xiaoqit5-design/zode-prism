@@ -68,7 +68,7 @@ function systemView(ui) {
     conflict&&card(heading(text('外观冲突','Appearance conflict')),note(text('检测到 zcode-beautify，请暂停它的自动恢复并还原其样式，避免覆盖。','Pause zcode-beautify recovery to avoid conflicting themes.'))),
     card(heading(text('显示页签','Visible tabs')),...tabInfo().slice(0,-1).map(([id,label])=>line(label,toggle(label,!config.hiddenTabs.includes(id),v=>ui.hide(id,!v))))),
     card(heading(text('快捷键','Keyboard'),icon('keyboard')),line(text('开关面板','Toggle dock'),el('kbd','','Alt + Shift + P')),line(text('切换页签','Switch tab'),el('kbd','','1 – 5')),line(text('收起面板','Close'),el('kbd','','Esc'))),
-    card(heading('Zcode Prism',el('span','metric','0.4.3 · GPL-3.0')),
+    card(heading('Zcode Prism',el('span','metric','0.4.4 · GPL-3.0')),
       note(text('移植 Codex Prism 的原版 Dock、壁纸画廊和桌面伙伴。原始视觉与绘制核心来自 RMvdesi / Obsidian Prism。','Adapted from Codex Prism and RMvdesi / Obsidian Prism.')),
       note(text('任务联动保持关闭。用量仅在当前窗口内处理，不保存聊天内容。','Task reactions remain disabled. Usage is processed in this window only.'))),
     button('upload',text('重置界面设置','Reset appearance'),()=>ui.ask(text('恢复初始设置？保留壁纸图库和收藏。','Restore defaults and keep the gallery?'),text('重置','Reset'),preferences.reset)),

@@ -15,7 +15,7 @@ export const BUBBLE_STYLES = Object.freeze(['prism', 'aura', 'classic']);
 export const WALLPAPER_KINDS = Object.freeze(['none', 'image', 'video']);
 export const WALLPAPER_FITS = Object.freeze(['cover', 'contain']);
 export const WALLPAPER_POSITIONS = Object.freeze(['center', 'top', 'bottom', 'left', 'right']);
-export const MASCOT_SPECIES = Object.freeze(['cat', 'clawd', 'whale', 'dragon', 'doraemon', 'pikachu', 'totoro', 'xiaohu', 'xiaoman', 'xiaokui', 'xiaoxin']);
+export const MASCOT_SPECIES = Object.freeze(['cat', 'clawd', 'whale', 'dragon', 'doraemon', 'pikachu', 'totoro', 'xiaohu', 'xiaoman', 'xiaokui', 'xiaoxin', 'shijiu']);
 export const SCENES = Object.freeze(['aurora', 'ember', 'moon', 'mist', 'dune', 'lagoon']);
 export const HABITATS = Object.freeze(['auto', 'lamp', 'lantern', 'candle', 'campfire', 'crystal', 'starjar', 'cactus', 'hourglass', 'coffee', 'books', 'vinyl']);
 export const MAX_LIBRARY = 16;
@@ -110,6 +110,7 @@ export function createDefaultConfig() {
       species: 'cat',
       size: 'md',
       sleepOnIdle: true,
+      idleCrawl: true,
       taskReactions: true,
       group: 'pair',
       customTeam: false,
@@ -265,6 +266,7 @@ export function normalizeConfig(raw) {
       snow: typeof msSrc.snow==='boolean' ? msSrc.snow : msSrc.winter===true,
       habitat: pickEnum(msSrc.habitat, HABITATS, def.mascot.habitat),
       sleepOnIdle: typeof msSrc.sleepOnIdle === 'boolean' ? msSrc.sleepOnIdle : def.mascot.sleepOnIdle,
+      idleCrawl: typeof msSrc.idleCrawl === 'boolean' ? msSrc.idleCrawl : def.mascot.idleCrawl,
     },
   };
 }

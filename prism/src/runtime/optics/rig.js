@@ -1183,10 +1183,10 @@ const mascotRig = (function (G) {
   }
 
   // Mascot roster codec (5 presets + dual alias, 0/1 flags, max 4)
-  const MASCOT_SPECIES_ORDER = ['c', 'k', 'd', 'w', 'a', 'p', 't', 'x', 'm', 'u', 'n'];
+  const MASCOT_SPECIES_ORDER = ['c', 'k', 'd', 'w', 'a', 'p', 't', 'x', 'm', 'u', 'n', 'j'];
   const MASCOT_MAX_PER_SPECIES = 1;
   const MASCOT_MAX_TOTAL = 4;
-  const mkR = (c, k, d, w, m) => ({ c, k, d, w, a:0,p:0,t:0,x:0,m:0,u:0,n:0,minis: !!m });
+  const mkR = (c, k, d, w, m) => ({ c, k, d, w, a:0,p:0,t:0,x:0,m:0,u:0,n:0,j:0,minis: !!m });
   const MASCOT_PRESET_MAP = { off: mkR(0, 0, 0, 0), crab: mkR(1, 1, 0, 0), dual: mkR(1, 1, 0, 0), minis: mkR(1, 1, 0, 0, 1), quad: mkR(1, 1, 1, 1), 'quad-minis': mkR(1, 1, 1, 1, 1) };
 
   function parseMascotSpec(raw) {
@@ -1194,7 +1194,7 @@ const mascotRig = (function (G) {
     if (typeof raw !== 'string') return null;
     if (hasOwn(MASCOT_PRESET_MAP, raw)) return { ...MASCOT_PRESET_MAP[raw] };
     if (!raw.startsWith('r:') || raw.length <= 2) return null;
-    const m = /^r:(?:([ckdwaptxmun][0-4](?:,[ckdwaptxmun][0-4])*)?(\+m)?)$/.exec(raw);
+    const m = /^r:(?:([ckdwaptxmunj][0-4](?:,[ckdwaptxmunj][0-4])*)?(\+m)?)$/.exec(raw);
     if (!m) return null;
     const out = mkR(0, 0, 0, 0, m[2]);
     const seen = new Set();
@@ -1286,7 +1286,7 @@ const mascotRig = (function (G) {
     let tickIdx = 0;
     let disposed = false;
     // Unlike parking, idle rest retains the last rendered frame and backing stores.
-    let parked = false, resting = false, scrolling = false, restTimer = 0;
+    let parked = false, resting = false, scrolling = false, restTimer = 0, idleCrawl = options.idleCrawl !== false;
     let vramReclaimed = false;
     const isHostDetached = () => !!(hostEl?.isConnected === false);
     const isVramSleepState = () => Boolean(disposed || parked || isDocHidden() || isHostSleeping() || isHostDetached());
@@ -1365,6 +1365,7 @@ const mascotRig = (function (G) {
       { key: 'm', kind: 'xiaoman', label: '小满', basePhase: 22 },
       { key: 'u', kind: 'xiaokui', label: '小葵', basePhase: 16 },
       { key: 'n', kind: 'xiaoxin', label: '小新', basePhase: 30 },
+      { key: 'j', kind: 'shijiu', label: '十九', basePhase: 9 },
     ];
     const buildRosterSpecs = (r) => {
       const specs = [];
@@ -1767,6 +1768,7 @@ const mascotRig = (function (G) {
       bindEvs(t, evs, true, cap);
       cleanups.push(() => bindEvs(t, evs, false, cap));
     };
+    regEvs(doc,[['zcode-prism-pet-art-ready',()=>{if(disposed)return;for(const a of activeMainActors()){a.lastRender.poseKey=null;a.lastRender.ek=null;}renderAllFrames();}]]);
     const MASCOT_DRAG_ATTR = 'data-codex-prism-mascot-drag';
     const RESIZE_ATTR = 'data-codex-prism-resizing';
     let rootMascotDragAttr = false;
@@ -2100,6 +2102,8 @@ const mascotRig = (function (G) {
       const { minX, maxX } = stageBoundsX();
       const groundList = [];
       for (const e of allActiveEnts()) {
+        // Patrols pass rather than pushing the rightmost cat into an endpoint.
+        if(!isMiniEnt(e)&&animePets.canCrawl(e.kind)&&(e.crabHop||idleCyclePose(e,nowMs())||e.overridePose==='crawl'&&nowMs()<e.overrideUntil))continue;
         if (e.stackedOn || e.dragging || e.ballisticActive) continue;
         if ((e.y || 0) < -3 || e.leap) continue;
         if (isMiniEnt(e) && e.act && (e.act.type === 'ride' || e.act.type === 'leap' || e.act.type === 'chase' || e.act.type === 'scatter')) continue;
@@ -2203,9 +2207,16 @@ const mascotRig = (function (G) {
     const landingSteps = (ft) => [['flat', ft, 2, 0], ['idle', 1, -2, 1], ['idle', 1, 2, -1]];
     const hopSteps = (ap) => [['squash', 1, 2, -1, 0], [ap, 1, -1, 1, -2], [ap, 1, 0, 0, -4], [ap, 1, 0, 0, -4], [ap, 1, 0, 0, -2], ['idle', 1, 2, -1, 0]];
 
+    function hasIdleCycle(){return idleCrawl && options.sleepOnIdle !== false && activeMainActors().some(a=>animePets.canCrawl(a.kind));}
+    function idleCyclePose(actor,now){
+      if(!hasIdleCycle() || reducedMotion || streaming || hasError || dozing || actor.dragging || actor.ballisticActive || actor.leap || actor.stackedOn || actor.y!==0)return null;
+      if(animePets.idlePose(now-lastActivityAt)==='idle'||!animePets.canCrawl(actor.kind))return null;
+      return actor.idlePatrol?.phase==='sleep'?'sleep':'crawl';
+    }
     const resolvePoseFor = (actor, now) => {
       if (actor.dragging) return 'dangle';
       if (yieldMode === 'peek') return 'peek';
+      if(actor.crabHop)return actor.crabHop.pose||'jumpCrouch';
       const st = seqStep(actor);
       if (st) return st.pose;
       if (actor.overridePose && now < actor.overrideUntil) return actor.overridePose;
@@ -2225,6 +2236,7 @@ const mascotRig = (function (G) {
         return actor.kind === 'cat' || actor.kind === 'whale' ? 'loaf' : 'sleep';
       }
       if (dozing) return 'sleep';
+      const idlePose=idleCyclePose(actor,now);if(idlePose)return idlePose;
       if (!isWorker && !clickedAwake && (actor.kind === 'cat' || actor.kind === 'whale') && floor(now / 9000) % 2 === 1) return 'loaf';
       return actor.pose || 'idle';
     };
@@ -2237,7 +2249,7 @@ const mascotRig = (function (G) {
     const isEntDirectMotion = (ent) => {
       if (!ent) return false;
       const now = nowMs(), rz = isStageResizing();
-      const chk = (e, ckY) => e.dragging || e.ballisticActive || e.leap || (e.sideEdgeSnap && rz) || (e.sideEdgeDirectUntil > 0 && now < e.sideEdgeDirectUntil) || (ckY && (e.y || 0) < -0.4);
+      const chk = (e, ckY) => e.dragging || e.crabHop || e.ballisticActive || e.leap || (e.sideEdgeSnap && rz) || (e.sideEdgeDirectUntil > 0 && now < e.sideEdgeDirectUntil) || (ckY && (e.y || 0) < -0.4);
       if (chk(ent, !ent.stackedOn)) return true;
       const root = ent.stackedOn ? getTowerRoot(ent.id) : null;
       return Boolean(root && root !== ent && chk(root, true));
@@ -2568,7 +2580,7 @@ const mascotRig = (function (G) {
       if (!chromaSparks.length) releaseFxCanvas();
     };
 
-    let lastChromaStepTick = -1;
+    let lastChromaStepTick = -1, crabHopRafId=0;
     const evalRimQ = (a) => {
       if (!rim.on || !a) return [0, 0];
       const dx = entCx(a) - rim.x, fy = a.stackedOn ? footYOf(a) : (a.y || 0);
@@ -2602,17 +2614,43 @@ const mascotRig = (function (G) {
             startClip(a, 'write', twRem, { face: 'left', sym: 'note' });
           }
         }
-        if (!a.dragging && !a.ballisticActive && !a.leap && !a.stackedOn && a.y < -0.4) startEntityBallistic(a, 0, 0, { noSnap: true });
+        if (!a.dragging && !a.crabHop && !a.ballisticActive && !a.leap && !a.stackedOn && a.y < -0.4) startEntityBallistic(a, 0, 0, { noSnap: true });
         let pose = resolvePoseFor(a, now);
         const st = seqStep(a);
-
-        // Idle patrol step (carries stacked riders)
-        if (pose === 'walk' && !a.dragging && !a.stackedOn && !a.leap && now < a.overrideUntil && !reducedMotion && a.walkStepTick !== tickIdx) {
+        let hopFrame=null;
+        const canHop=Object.hasOwn(animePets.palettes,a.kind)&&['xiaohu','xiaoman','xiaokui','xiaoxin','shijiu'].includes(a.kind)&&!reducedMotion&&!dozing&&!a.dragging&&!a.ballisticActive&&!a.leap&&!a.stackedOn;
+        if(canHop&&pose==='crawl'&&!a.crabHop&&now>=(a.crabHopCooldown||0)&&a.walkStepTick!==tickIdx){
+          const b=entBounds(false);
+          if(idleCyclePose(a,now)&&!a.overridePose&&!a.seq&&!a.idlePatrol){a.idlePatrol={phase:'cruise',legs:0,walkMs:0,sleepMs:0,sleepLeftMs:0,lastNow:now};if(a.x<=b.lo)a.patrolDir=1;else if(a.x>=b.hi)a.patrolDir=-1;}
+          const crabs=miniPileEnabled?miniCrabs.filter(m=>!m.dragging&&!m.ballisticActive&&!m.leap&&!m.stackedOn).map(m=>({id:m.id,x:entCx(m)-48,v:(m.dir<0?-1:1)*(m.speed||1)*10})):[];
+          const plan=animePets.planCrabHop({x:a.x,dir:a.patrolDir,lo:b.lo,hi:b.hi,crabs});
+          if(plan?.kind==='hop')a.crabHop={...plan,lastNow:now,pose:'jumpCrouch'};
+          else if(plan?.kind==='yield'){
+            a.x=clampActorX(a.x-plan.dir*.8);a.walkStepTick=tickIdx;pose='jumpCrouch';hopFrame={progress:.65};movedAny=true;
+            if(a.idlePatrol){a.idlePatrol.lastNow=now;a.idlePatrol.walkMs+=TICK;}
+          }
+        }
+        if(a.crabHop&&!a.dragging){
+          const hop=a.crabHop,dt=clamp(now-hop.lastNow,0,120);hop.lastNow=now;
+          hopFrame=animePets.sampleCrabHop(hop,dt);a.x=hopFrame.x;a.y=hopFrame.y;a.rot=hopFrame.rot;pose=hop.pose=hopFrame.pose;a.walkStepTick=tickIdx;movedAny=true;
+          if(a.idlePatrol){a.idlePatrol.lastNow=now;a.idlePatrol.walkMs+=dt;}
+          if(hopFrame.done){a.crabHop=null;a.y=a.rot=0;a.crabHopCooldown=now+350;}
+        }
+        // Arrive at the opposite edge, sleep there, then reverse after waking.
+        if(!hopFrame&&!a.crabHop&&idleCyclePose(a,now)&&!a.overridePose&&!a.seq&&a.walkStepTick!==tickIdx){
+          a.walkStepTick=tickIdx;
+          const state=a.idlePatrol||(a.idlePatrol={}),b=entBounds(false);
+          const dt=state.lastNow==null?TICK:clamp(now-state.lastNow,0,state.phase==='sleep'?DOZE_TICK:250);state.lastNow=now;
+          const step=animePets.stepPatrol(state,{x:a.x,dir:a.patrolDir,lo:b.lo,hi:b.hi,dt,speed:1.2});
+          movedAny=movedAny||step.x!==a.x;a.x=step.x;a.patrolDir=step.dir;pose=step.pose;
+        }
+        // Explicit walk/crawl previews retain their own clip deadline.
+        if ((pose === 'crawl' || pose === 'walk' && now < a.overrideUntil) && !a.dragging && !a.stackedOn && !a.leap && !reducedMotion && a.walkStepTick !== tickIdx) {
           a.walkStepTick = tickIdx; movedAny = true;
           const { lo, hi } = entBounds(false);
-          const stepPx = now < a.passBoostUntil ? 1.4 * 1.55 : 1.4;
-          a.x = clamp(a.x + a.patrolDir * stepPx, lo, hi);
-          if (a.x <= lo + 2 || a.x >= hi - 2) a.patrolDir *= -1;
+          const stepPx = pose==='crawl' ? .65 : now < a.passBoostUntil ? 1.4 * 1.55 : 1.4;
+          const step=animePets.bounceStep(a.x,a.patrolDir,lo,hi,stepPx);
+          a.x=step.x;a.patrolDir=step.dir;
           if (hasStack) syncStack();
         }
 
@@ -2705,7 +2743,8 @@ const mascotRig = (function (G) {
           clipParam: a.clipParam, reduced: reducedMotion,
           crystal: crystalActive, crystalBob: cBob, eyeScan, noShadow: noSh,
           winter: dressed,
-          dir: a.faceDir || (a.vx < 0 || a.patrolDir < 0 ? 'left' : 'right'),
+          jumpProgress:hopFrame?.progress||0,
+          dir: effectivePose==='crawl'||effectivePose.startsWith('jump') ? (a.patrolDir<0?'left':'right') : a.faceDir || (a.vx < 0 || a.patrolDir < 0 ? 'left' : 'right'),
         });
 
         if (isChromaCat && !reducedMotion && (a.dragging || a.leap || a.y < -3 || st?.lift || (effectivePose === 'walk' && now < a.overrideUntil))) spawnChromaBurst(entCx(a), footYOf(a) - 6, 1, true);
@@ -2884,6 +2923,7 @@ const mascotRig = (function (G) {
         }
       }
       if (chromaSparks.length || !fxCanvasCleared) stepAndPaintChromaFx();
+      if(!crabHopRafId&&rAF&&!reducedMotion&&!isDocHidden()&&canDrawNow()&&mains.some(a=>a.crabHop))crabHopRafId=rAF(()=>{crabHopRafId=0;if(!disposed)renderAllFrames(nowMs());});
     };
 
     const startClip = (actor, pose, durationMs, opts = {}) => {
@@ -2907,7 +2947,7 @@ const mascotRig = (function (G) {
       if (!ent) return;
       if (!opts.keepFly) ent.flying += 1;
       if (!opts.keepBallistic) ent.ballisticActive = false;
-      ent.leap = null;
+      ent.leap = null;ent.crabHop=null;
       if (!opts.keepVel) ent.vx = ent.vy = 0;
       ent.rot = 0;
       if (isMiniEnt(ent)) { if (!opts.keepAct) ent.act = null; return; }
@@ -3163,7 +3203,7 @@ const mascotRig = (function (G) {
       renderAllFrames(now);
     };
 
-    const canTheater = () => !disposed && !resting && !dozing && !parked && !isHostDetached() && !isDocHidden() && !isHostSleeping() && !isWindowBlurred() && !isPpOpen();
+    const canTheater = () => !disposed && !resting && !dozing && !parked && !(hasIdleCycle()&&animePets.idlePose(nowMs()-lastActivityAt)==='crawl') && !isHostDetached() && !isDocHidden() && !isHostSleeping() && !isWindowBlurred() && !isPpOpen();
     const pickNextTheater = () => {
       if (disposed || isHostDetached() || parked) { theaterTimer = 0; return; }
       if (!stageBusy() && !reducedMotion && canTheater()) {
@@ -3710,7 +3750,7 @@ const mascotRig = (function (G) {
       activeMainActors().some((a) => a.overridePose && now < a.overrideUntil);
     const inTrans = () =>
       [...activeMainActors(), ...miniCrabs].some(
-        (e) => e.dragging || e.ballisticActive || e.leap || e.y < -0.4 || abs(e.vy) > 0.01
+        (e) => e.dragging || e.crabHop || e.ballisticActive || e.leap || e.y < -0.4 || abs(e.vy) > 0.01
       ) || !!reboundTm;
     const canDrawNow = () => !isVramSleepState() && !isWindowBlurred() && !isPpOpen();
     const syncPwr = () => {
@@ -3757,7 +3797,7 @@ const mascotRig = (function (G) {
     const faceToward = (from, to) => (!from || !to || to.x >= from.x ? 'right' : 'left');
 
     const isQS = (now = nowMs()) => dozing && !stageBusy() && !hasDozeTransition(now) && dAt > 0 && now - dAt >= qMs;
-    const isHbPaused = (now = nowMs()) => (scrolling && !inTrans()) || (resting && !inTrans() && !hasDozeTransition(now)) || isHostDetached() || parked || isDocHidden() || isHostSleeping() || isPpOpen() || (isWindowBlurred() && !inTrans()) || (reducedMotion && !inTrans()) || (isQS(now) && !inTrans());
+    const isHbPaused = (now = nowMs()) => (scrolling && !inTrans()) || (resting && (!hasIdleCycle() || dozing) && !inTrans() && !hasDozeTransition(now)) || isHostDetached() || parked || isDocHidden() || isHostSleeping() || isPpOpen() || (isWindowBlurred() && !inTrans()) || (reducedMotion && !inTrans()) || (isQS(now) && !inTrans());
     const onHeartbeat = () => {
       if (disposed) return;
       const now = nowMs();
@@ -3768,6 +3808,7 @@ const mascotRig = (function (G) {
       let targetMs = TICK;
       if (disposed || isHbPaused(now)) targetMs = 0;
       else if (dozing && !stageBusy() && !hasDozeTransition(now)) targetMs = DOZE_TICK;
+      else if(hasIdleCycle()&&!stageBusy()&&activeMainActors().filter(a=>animePets.canCrawl(a.kind)).every(a=>a.idlePatrol?.phase==='sleep'))targetMs=DOZE_TICK;
       if (targetMs === 0 || dozing || reducedMotion) { clearTimeout(theaterTimer); theaterTimer = 0; }
       else if (!theaterTimer) scheduleTheater();
       if (isVramSleepState()) reclaimStageVram();
@@ -3788,6 +3829,7 @@ const mascotRig = (function (G) {
     function markActivity() {
       if (!isAttrB()) wb = false;
       lastActivityAt = nowMs();
+      for(const a of activeMainActors()){a.idlePatrol=null;if(a.crabHop){a.crabHop=null;a.y=a.rot=0;}}
       if (dozing && !isHostSleeping() && !isWindowBlurred()) wakeUp(); else syncHeartbeat();
     }
     function startDoze(skipYawn) {
@@ -3803,20 +3845,29 @@ const mascotRig = (function (G) {
       const now = nowMs(); renderAllFrames(now); syncHeartbeat(now);
     }
 
+    function armRestDoze(){
+      clearTimeout(restTimer);
+      if(resting&&!hasIdleCycle()&&!dozing&&!reducedMotion&&options.sleepOnIdle!==false){
+        const delay=(isLateNight()?DOZE_AFTER_NIGHT_MS:DOZE_AFTER_MS)-(nowMs()-lastActivityAt);
+        restTimer=setTimeout(()=>{if(resting&&!disposed&&!stageBusy()&&!inTrans()&&canDrawNow())startDoze(false);},max(0,delay));
+      }
+    }
     const bumpSeq = (p) => [['squash', 1, 2, -1, 0], [p, 2, -1, 1, -2], ['idle', 1, 1, -1, 0]];
 
     // Per-tick ecology: busy wake, idle doze, encounter checks
     const ecoTick = (now) => {
       if (stageBusy()) {
         lastActivityAt = now;
+        for(const a of activeMainActors())a.idlePatrol=null;
         if (dozing) wakeUp();
         return;
       }
-      if (options.sleepOnIdle !== false && !dozing && now - lastActivityAt > (isLateNight() ? DOZE_AFTER_NIGHT_MS : DOZE_AFTER_MS)) {
+      if (!hasIdleCycle() && options.sleepOnIdle !== false && !dozing && now - lastActivityAt > (isLateNight() ? DOZE_AFTER_NIGHT_MS : DOZE_AFTER_MS)) {
         startDoze(false);
         return;
       }
       if (reducedMotion || dozing || now < duetUntil) return;
+      if(hasIdleCycle() && animePets.idlePose(now-lastActivityAt)!=='idle')return;
 
       const mains = activeMainActors();
       const freeG = (e) => !e.dragging && !e.ballisticActive && !e.stackedOn && !e.leap && e.y === 0;
@@ -4209,10 +4260,11 @@ const mascotRig = (function (G) {
     renderAllFrames();
     syncHeartbeat();
 
-    const stVec = () => [popoverRightWidth, camp, streaming, streamTier, hasError, yieldMode, leapOffsetY, miniPileEnabled, quadEnabled, orchestrator, reducedMotion, mascotSpec, leftReserveWidth, rightReserveWidth, winter, workbench, lineup, winterPets];
+    const stVec = () => [popoverRightWidth, camp, streaming, streamTier, hasError, yieldMode, leapOffsetY, miniPileEnabled, quadEnabled, orchestrator, reducedMotion, mascotSpec, leftReserveWidth, rightReserveWidth, winter, workbench, lineup, winterPets, idleCrawl];
     return {
       setState(next = {}) {
         const prev = stVec();
+        if(next.idleCrawl!==undefined)idleCrawl=!!next.idleCrawl;
         const { camp: c, streaming: st, streamTier: tr, hasError: er, yieldMode: ym, leapOffsetY: ly, popoverRightWidth: pw, leftReserveWidth: lw, rightReserveWidth: rw, orchestrator: or, reducedMotion: rm, mascot: ms, quadEnabled: qe, miniPileEnabled: mp, winter: wn } = next;
         if (c !== undefined) camp = normalizeCamp(c);
         if (st !== undefined) streaming = !!st;
@@ -4286,6 +4338,7 @@ const mascotRig = (function (G) {
         }
         if (yieldMode !== prev[5] || leapOffsetY !== prev[6]) syncPeekInteractivity();
         if ((streaming || hasError) && dozing && !isHostSleeping() && !isWindowBlurred()) { dozing = false; dAt = 0; lastActivityAt = nowMs(); }
+        if(cur.at(-1)!==prev.at(-1)){armRestDoze();syncHeartbeat();}
         if (reducedMotion !== prev[10] || streaming !== prev[2] || hasError !== prev[4] || yieldMode !== prev[5] || orchestrator !== prev[9] || mascotSpec !== prev[11]) syncHeartbeat();
         renderAllFrames();
       },
@@ -4313,6 +4366,8 @@ const mascotRig = (function (G) {
           triggerObstacleEncounter(leader.id, partner.id, mode);
         };
         const DEMO = {
+          crawl:()=>{markActivity();for(const a of activeMainActors())if(animePets.canCrawl(a.kind)&&!a.dragging&&!a.stackedOn)startClip(a,'crawl',12000,{patrolDir:a.patrolDir||1});renderAllFrames();},
+          crabHop:()=>{markActivity();const a=activeMainActors().find(a=>['xiaohu','xiaoman','xiaokui','xiaoxin','shijiu'].includes(a.kind)&&!a.dragging&&!a.stackedOn);if(a){const b=entBounds(false),dir=b.hi-a.x>=110?1:-1;a.patrolDir=dir;a.crabHop={startX:a.x,endX:clamp(a.x+dir*110,b.lo,b.hi),dir,elapsed:0,peak:44,lastNow:now,pose:'jumpCrouch'};syncHeartbeat();renderAllFrames();}},
           doze: () => startDoze(true),
           wake: markActivity,
           theater: () => { markActivity(); runDuet(pickDuet()); },
@@ -4476,6 +4531,7 @@ const mascotRig = (function (G) {
         return {
           camp, mascot: mascotSpec, roster: { ...roster }, miniPileEnabled, quadEnabled, reducedMotion, yieldMode, dozing, orchestrator,
           leftReserveWidth, rightReserveWidth,
+          idleCycle:{enabled:hasIdleCycle(),phase:activeMainActors().filter(a=>animePets.canCrawl(a.kind)).every(a=>a.idlePatrol?.phase==='sleep')?'sleep':animePets.idlePose(now-lastActivityAt),elapsed:Math.round(now-lastActivityAt)},
           rimLight: { active: rim.on, strength: round(rim.s * 100) / 100, toneKey: rim.t },
           habitat: { mode: habMode, lightKind: HABITAT_LIGHT_KIND[habMode] || null, poolSize: HABITAT_MODES.length, clawdLightStrength: habLight.strength, scheduleActive: getWallNow() < scheduleWatchUntil },
           towers: listAllTowers(),
@@ -4486,7 +4542,9 @@ const mascotRig = (function (G) {
           actors: activeMainIds().map((id) => {
             const a = actors[id], rect = a.el ? a.el.getBoundingClientRect() : null, fx = a.lastFx || {};
             return {
-              id, x: a.x, y: a.y, footY: round(footYOf(a)), worldCx: round(entCx(a)),
+              id, x: a.x, y: a.y, footY: round(footYOf(a)), worldCx: round(entCx(a)),direction:a.patrolDir,
+              patrol:a.idlePatrol?{phase:a.idlePatrol.phase,legs:a.idlePatrol.legs,roundTrips:Math.floor(a.idlePatrol.legs/2),walkMs:a.idlePatrol.walkMs,sleepMs:a.idlePatrol.sleepMs,sleepLeftMs:a.idlePatrol.sleepLeftMs}:null,
+              crabHop:a.crabHop?{phase:a.crabHop.pose,crabId:a.crabHop.crabId||null,elapsed:a.crabHop.elapsed}:null,
               pose: resolvePoseFor(a, now), sym: a.sym && now < a.symUntil ? a.sym : null, rot: effectiveRot(a, now),
               pokeCount: a.pokeCount, stackedOn: a.stackedOn, leap: !!a.leap,
               rect: rect ? { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom } : null,
@@ -4512,12 +4570,7 @@ const mascotRig = (function (G) {
         syncHeartbeat();
         // ecoTick normally starts the sleeping pose. Retain its deadline even
         // when the recurring heartbeat is stopped, without clearing the canvas.
-        if (on && !dozing && !reducedMotion && options.sleepOnIdle !== false) {
-          const delay = (isLateNight() ? DOZE_AFTER_NIGHT_MS : DOZE_AFTER_MS) - (nowMs() - lastActivityAt);
-          restTimer = setTimeout(() => {
-            if (resting && !disposed && !stageBusy() && !inTrans() && canDrawNow()) startDoze(false);
-          }, max(0, delay));
-        }
+        if(on)armRestDoze();
       },
       park(on = true) { if (!disposed) { parked = !!on; syncVis(); } },
       resume() { if (!disposed) { parked = false; syncHeartbeat(); if (canDrawNow()) renderAllFrames(); } },
@@ -4534,8 +4587,8 @@ const mascotRig = (function (G) {
         syncMascotDragRootAttr();
         if (tickTimer !== null) { clearInterval(tickTimer); tickTimer = null; }
         currentTickMs = 0;
-        for (const id of [dragRafId, typeRaf, resizeRaf]) if (id && cAF) try { cAF(id); } catch {}
-        dragRafId = typeRaf = resizeRaf = 0; dragRafPending = false;
+        for (const id of [dragRafId, typeRaf, resizeRaf, crabHopRafId]) if (id && cAF) try { cAF(id); } catch {}
+        dragRafId = typeRaf = resizeRaf = crabHopRafId = 0; dragRafPending = false;
         clearTimeout(restTimer); clearTimeout(pauseTimer); clearTimeout(theaterTimer);
         pendingTimers.forEach((t) => clearTimeout(t)); pendingTimers.clear();
         try { reducedMq?.removeEventListener?.('change', onReducedChange) ?? reducedMq?.removeListener?.(onReducedChange); } catch {}

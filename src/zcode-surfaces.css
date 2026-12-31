@@ -58,4 +58,4 @@ html[data-zcode-prism-enabled="1"] [data-workspace-header-variant] {background:t
 html[data-zcode-prism-enabled="1"][data-zcode-prism-wallpaper="1"] [data-testid="workspace-header"] {background:color-mix(in srgb,var(--cp-bg) 35%,transparent)!important}
 html[data-zcode-prism-enabled="1"] #zcode-prism-dock-host {z-index:2147483000!important}
 html[data-zcode-prism-enabled="1"][data-zcode-prism-theme="light"] [data-testid="v4-composer-send"] {color:var(--cp-bg)}
-#zcode-prism-mascot-host :is([data-mascot-id="doraemon"],[data-mascot-id="pikachu"],[data-mascot-id="totoro"],[data-mascot-id="xiaohu"]) .cp-rig-mascot-canvas {image-rendering:auto}
+#zcode-prism-mascot-host :is([data-mascot-id="doraemon"],[data-mascot-id="pikachu"],[data-mascot-id="totoro"],[data-mascot-id="xiaohu"],[data-mascot-id="xiaoman"],[data-mascot-id="xiaokui"],[data-mascot-id="xiaoxin"],[data-mascot-id="shijiu"]) .cp-rig-mascot-canvas {image-rendering:auto}

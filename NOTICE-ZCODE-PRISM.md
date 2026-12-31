@@ -1,6 +1,6 @@
 # Zcode Prism derivative notice
 
-Zcode Prism 0.4.3 is an independent Windows ZCode adaptation of Codex Prism 0.4.8, incorporating Obsidian Prism work by RMvdesi and the Codex Prism contributors. It is licensed GPL-3.0-only.
+Zcode Prism 0.4.4 is an independent Windows ZCode adaptation of Codex Prism 0.4.8, incorporating Obsidian Prism work by RMvdesi and the Codex Prism contributors. It is licensed GPL-3.0-only.
 
 The `prism/` directory vendors the Codex Prism runtime, schema, local storage, media transfer, optional Wallpaper Engine integration and bundled Spectrum assets needed to run independently. Original source attribution is retained. The vendored store's data root is changed to `.zcode-prism` (or `ZCODE_PRISM_DATA_DIR`), and package metadata identifies this adaptation's runtime version. Runtime assembly namespaces the copied UI, changes target guards for ZCode, supplies reversible structural anchors and semantic color mappings, replaces task/usage components with inactive adapters, and substitutes app-specific views.
 
@@ -8,7 +8,7 @@ The `src/` directory implements the ZCode-specific integration. Preserve this no
 
 The local zcode-beautify installation informed initial investigation of ZCode's CDP startup and semantic color tokens; its runtime files and npm dependencies are not bundled.
 
-On 2026-12-31, schema.mjs, mascot-companion.js, dock-views.js, dock.css, optics/rig.js and optics/bond.js were extended for three additional independently selectable actor species, with a four-actor concurrency cap. In 0.2.2, src/anime-pets.js was redrawn using native Canvas vector paths, and optics/rig.js was extended to render vector layers with expression-aware caching and continuous squash/stretch transforms. Existing pixel actors retain their original rendering path. These are newly authored interpretations of Doraemon, Pikachu and Totoro, not copied official sprites. Character names identify their respective characters and do not imply affiliation or endorsement. No image-generation output is included in the runtime.
+On 2026-12-31, schema.mjs, mascot-companion.js, dock-views.js, dock.css, optics/rig.js and optics/bond.js were extended for three additional independently selectable actor species, with a four-actor concurrency cap. In 0.2.2, src/anime-pets.js was redrawn using native Canvas vector paths, and optics/rig.js was extended to render vector layers with expression-aware caching and continuous squash/stretch transforms. Existing pixel actors retain their original rendering path. These are newly authored interpretations of Doraemon, Pikachu and Totoro, not copied official sprites. Character names identify their respective characters and do not imply affiliation or endorsement. Those character drawings use native Canvas paths; the photo-inspired cats added in 0.4.4 use generated painted atlases as documented below.
 
 In 0.3.0, the vendored schema, wallpaper runtime and wallpaper view add an independent sidebar-alpha setting. ZCode-specific surface styles remove stacked scrims. New numeric-only usage adapters subscribe read-only to the visible session projection and use the existing native diagnostic reader for request TPS; Codex task reaction and calendar integrations remain disabled.
 
@@ -20,3 +20,5 @@ Also in 0.4.0, `src/anime-pets.js` adds a fourth vector companion, 小虎 (xiaoh
 
 In 0.4.3, 小满 (xiaoman) is an original Canvas orange tabby companion drawn with reference to owner-provided photographs. The source photos and their metadata are not distributed.
 The same release adds 小葵 (xiaokui), an asymmetric calico, and 小新 (xiaoxin), a blue-eyed long-haired bicolor. Both are original Canvas illustrations based on owner-provided photos; source photos are not distributed.
+
+Version 0.4.4 replaces the five owner-photo cats with transparent painted atlases generated using the built-in imagegen tool; only derived artwork is bundled. See assets/pets/README.md and manifest.json for provenance and SHA-256 fingerprints. Crawling is added to Pikachu and the photo cats. No original owner photos are included. This revision was approved by the owner for publishing.

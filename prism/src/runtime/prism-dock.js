@@ -355,6 +355,7 @@ function mountPrismDock() {
   listen(win,bondCore.EVENT_NAME,()=>{
     if (open && activeTab==='mascot') main.querySelector('.bond')?.replaceWith(bondPanel());
   });
+  listen(doc,'zcode-prism-pet-art-ready',()=>{if(open&&activeTab==='mascot')render(true);});
   syncPosition();
   return {
     apply, updateState, toast, schedulePosition, offline:()=>mediaError('offline'),mediaError,

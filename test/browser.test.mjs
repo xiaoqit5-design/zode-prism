@@ -1,3 +1,4 @@
+import {readPetAssets} from '../src/pet-assets.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -135,19 +136,40 @@ test('real daemon + isolated Chromium: original dock, scenes, gallery, video, pe
     await wait(()=>E(`document.querySelector('#zcode-prism-wallpaper-layer video')?.readyState>=2`),'imported video did not decode');
     await click('本地');assert.equal(await E(`${Q}.querySelectorAll('.scene-tile').length`),2);
     // Pets use the original multi-actor rig, ornaments and interactive controls.
-    await click('伙伴');assert.equal(await E(`${Q}.querySelectorAll('.portrait-button').length`),11);
+    await click('伙伴');assert.equal(await E(`${Q}.querySelectorAll('.portrait-button').length`),12);
     assert.equal(await E(`${Q}.querySelector('[aria-label="任务联动"]')===null`),true);
     await wait(()=>E(`!!document.querySelector('#zcode-prism-mascot-host canvas')`),'original companion rig not mounted');
     await click('双宠');await wait(()=>readConfig().mascot.group==='pair','pet group not saved');
     assert.equal(await E(`document.querySelectorAll('#zcode-prism-mascot-host canvas').length>=2`),true);
     await click('单只');
-    for(const [kind,label]of [['xiaokui','小葵'],['xiaoxin','小新'],['xiaoman','小满'],['xiaohu','小虎'],['doraemon','哆啦A梦'],['pikachu','皮卡丘'],['totoro','龙猫']]){
+    for(const [kind,label]of [['shijiu','十九'],['xiaokui','小葵'],['xiaoxin','小新'],['xiaoman','小满'],['xiaohu','小虎'],['doraemon','哆啦A梦'],['pikachu','皮卡丘'],['totoro','龙猫']]){
       await click(label);await wait(()=>readConfig().mascot.species===kind,label+' selection not persisted');
       await wait(()=>E(`!!document.querySelector('[data-mascot-id="${kind}"] canvas')`),label+' actor not mounted');
       const pixels=await E(`(()=>{const c=document.querySelector('[data-mascot-id="${kind}"] canvas');return c.getContext('2d').getImageData(0,0,c.width,c.height).data.filter((v,i)=>i%4===3&&v>0).length})()`);
       assert(pixels>200,label+' sprite missing');
       await click('摸摸');await click('打个盹');
+      if(['xiaohu','xiaoman','xiaokui','xiaoxin','shijiu'].includes(kind)){
+        await click('试试跳跃');
+        await wait(()=>E(`window.__zcodePrism.inspect().pets?.actors.some(a=>a.id==='${kind}'&&a.crabHop?.phase==='jumpCrouch')`),label+' did not prepare its jump');
+        await wait(()=>E(`window.__zcodePrism.inspect().pets?.actors.some(a=>a.id==='${kind}'&&a.y< -15&&a.crabHop)`),label+' did not lift clear of the crab');
+        await wait(()=>E(`window.__zcodePrism.inspect().pets?.actors.some(a=>a.id==='${kind}'&&!a.crabHop&&Math.abs(a.y)<.1)`),label+' did not land');
+      }
     }
+    await click('皮卡丘');await click('爬一会');
+    await wait(()=>E(`window.__zcodePrism.inspect().pets?.actors.some(a=>a.id==='pikachu'&&a.pose==='crawl')`),'manual crawl did not start');
+    const beforeCrawl=await E(`window.__zcodePrism.inspect().pets.actors.find(a=>a.id==='pikachu').x`);
+    await new Promise(r=>setTimeout(r,700));
+    assert.notEqual(await E(`window.__zcodePrism.inspect().pets.actors.find(a=>a.id==='pikachu').x`),beforeCrawl,'crawl must move across the rail');
+    // Automatic movement starts after a short idle grace; it must not stop after 14 seconds.
+    await E(`window.fixtureRealNow=performance.now.bind(performance);window.fixtureIdleOffset=20000;performance.now=()=>window.fixtureRealNow()+window.fixtureIdleOffset`);
+    await wait(()=>E(`window.__zcodePrism.inspect().pets?.actors.some(a=>a.id==='pikachu'&&a.pose==='crawl'&&a.patrol)`),'automatic patrol did not start');
+    const patrolBefore=await E(`window.__zcodePrism.inspect().pets.actors.find(a=>a.id==='pikachu').x`);
+    await E('window.fixtureIdleOffset=35000');
+    await new Promise(r=>setTimeout(r,650));
+    const patrolAfter=await E(`window.__zcodePrism.inspect().pets.actors.find(a=>a.id==='pikachu')`);
+    assert.equal(patrolAfter.pose,'crawl');assert.notEqual(patrolAfter.x,patrolBefore);assert(patrolAfter.patrol.legs<2);
+    await E('performance.now=window.fixtureRealNow');
+    await click('摸摸');await click('龙猫');
     await click('自由编队');await wait(()=>readConfig().mascot.customTeam,'custom team not enabled');
     for(const [kind,label]of [['doraemon','哆啦A梦'],['pikachu','皮卡丘'],['cat','紫猫']]){
       await click(label);
@@ -162,12 +184,40 @@ test('real daemon + isolated Chromium: original dock, scenes, gallery, video, pe
     await click('小虎');await wait(()=>readConfig().mascot.lineup.length===4,'xiaohu not added to the team');
     await wait(()=>E(`['doraemon','pikachu','totoro','xiaohu'].every(k=>document.querySelector('[data-mascot-id="'+k+'"] canvas'))`),'four companions not co-mounted');
     assert.equal(await E(`document.querySelector('[data-mascot-id="xiaohu"]').getAttribute('aria-label')`),'小虎');
+    await click('爬一会');
+    const boundarySamples=[];
+    for(let i=0;i<8;i++){await new Promise(r=>setTimeout(r,140));boundarySamples.push(await E(`window.__zcodePrism.inspect().pets.actors.map(a=>({id:a.id,x:a.x,direction:a.direction}))`));}
+    const rightmost=boundarySamples[0].reduce((a,b)=>a.x>b.x?a:b).id;
+    const trail=boundarySamples.map(frame=>frame.find(a=>a.id===rightmost));
+    assert(Math.max(...trail.map(a=>a.x))-Math.min(...trail.map(a=>a.x))>3,'rightmost companion is stuck near the edge');
+    assert(trail.slice(1).filter((a,i)=>a.direction!==trail[i].direction).length<=1,'rightmost companion repeatedly reversed at one edge');
+    // Drag one of four companions all the way to the left, let go without
+    // throwing it, then check the real pointer handler resumes an inward walk.
+    await E(`${Q}.querySelector('.trigger').click()`);
+    await new Promise(r=>setTimeout(r,700));
+    const dragPoint=await E(`(()=>{const r=document.querySelector('[data-mascot-id="xiaohu"] canvas').getBoundingClientRect(),h=document.querySelector('#zcode-prism-mascot-host').getBoundingClientRect();for(const fx of [.5,.25,.75])for(const fy of [.65,.4,.8]){const x=r.left+r.width*fx,y=r.top+r.height*fy;if(document.elementFromPoint(x,y)?.closest('[data-mascot-id]')?.dataset.mascotId==='xiaohu')return {x,y,left:Math.max(1,h.left-40)};}return null;})()`);
+    assert(dragPoint,'drag test could not hit the pet canvas after the panel closed');
+    await s.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:dragPoint.x,y:dragPoint.y});
+    await s.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',buttons:1,clickCount:1,x:dragPoint.x,y:dragPoint.y});
+    await s.send('Input.dispatchMouseEvent',{type:'mouseMoved',button:'left',buttons:1,x:dragPoint.left,y:dragPoint.y});
+    for(let i=0;i<7;i++){await new Promise(r=>setTimeout(r,35));await s.send('Input.dispatchMouseEvent',{type:'mouseMoved',button:'left',buttons:1,x:dragPoint.left+(i%2)*.1,y:dragPoint.y});}
+    await new Promise(r=>setTimeout(r,70));
+    await s.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',buttons:0,clickCount:1,x:dragPoint.left,y:dragPoint.y});
+    await s.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:2,y:2});
+    await wait(()=>E(`window.__zcodePrism.inspect().pets.actors.some(a=>a.id==='xiaohu'&&a.pose==='crawl'&&a.patrol)`),'dragged pet did not resume its idle patrol');
+    const leftSamples=[];
+    for(let i=0;i<8;i++){await new Promise(r=>setTimeout(r,140));leftSamples.push(await E(`window.__zcodePrism.inspect().pets.actors.find(a=>a.id==='xiaohu')`));}
+    assert(leftSamples.at(-1).x>leftSamples[0].x+3,'left-edge pet did not walk inward after release '+JSON.stringify({dragPoint,samples:leftSamples.map(a=>({x:a.x,direction:a.direction,pose:a.pose,patrol:a.patrol}))}));
+    assert(leftSamples.every(a=>a.direction===1),'left-edge pet repeatedly reversed after release');
+    await E(`${Q}.querySelector('.trigger').click()`);
+
+
     await click('小虎');await wait(()=>readConfig().mascot.lineup.length===3,'xiaohu not removed');
     await click('摸摸');await new Promise(r=>setTimeout(r,1500));
     const petShot=await s.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.resolve('zcode-prism-pets-preview.png'),Buffer.from(petShot.data,'base64'));
     // Review the native vector drawings at a larger size, without adding test UI to the product.
-    const artSource=fs.readFileSync(new URL('../src/anime-pets.js',import.meta.url),'utf8');
-    await E(`(()=>{${artSource}\nconst root=document.createElement('div');root.id='character-review';root.style.cssText='position:fixed;inset:0;z-index:2147483647;background:radial-gradient(ellipse at 50% 0%,#293345,#10151d 65%);color:#edf3fa;padding:54px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-family:Segoe UI,Microsoft YaHei,sans-serif';
+    const artSource='const ZCODE_PET_ATLASES='+JSON.stringify(readPetAssets())+';\n'+fs.readFileSync(new URL('../src/anime-pets.js',import.meta.url),'utf8');
+    await E(`(async()=>{${artSource}\nfor(let i=0;i<100&&!animePets.artReady();i++)await new Promise(r=>setTimeout(r,20));\nconst root=document.createElement('div');root.id='character-review';root.style.cssText='position:fixed;inset:0;z-index:2147483647;background:radial-gradient(ellipse at 50% 0%,#293345,#10151d 65%);color:#edf3fa;padding:54px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-family:Segoe UI,Microsoft YaHei,sans-serif';
       root.innerHTML='<div style="font-size:12px;letter-spacing:5px;color:#a8b5c9">ZCODE PRISM · ANIME COMPANIONS</div><h1 style="font-size:32px;font-weight:500;margin:12px 0 36px">熟悉的伙伴，新的线条</h1>';
       const grid=document.createElement('div');grid.style.cssText='display:flex;gap:24px';root.append(grid);
       for(const [kind,name,en,color]of [['xiaohu','小虎','XIAOHU','#f0a8c0'],['doraemon','哆啦A梦','DORAEMON','#67c9ee'],['pikachu','皮卡丘','PIKACHU','#f1d46a'],['totoro','龙猫','TOTORO','#afc4b1']]){
@@ -179,7 +229,7 @@ test('real daemon + isolated Chromium: original dock, scenes, gallery, video, pe
       }
       document.body.append(root);})()`);
     const review=await s.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.resolve('zcode-prism-anime-review.png'),Buffer.from(review.data,'base64'));
-    await E(`(()=>{${artSource}\nconst root=document.querySelector('#character-review');root.replaceChildren();
+    await E(`(async()=>{${artSource}\nfor(let i=0;i<100&&!animePets.artReady();i++)await new Promise(r=>setTimeout(r,20));\nconst root=document.querySelector('#character-review');root.replaceChildren();
       const title=document.createElement('h1');title.textContent='小满 · 你的橘猫伙伴';title.style.cssText='font-size:32px;font-weight:500';root.append(title);
       const caption=document.createElement('p');caption.textContent='橘色虎斑 · M 字额纹 · 粉鼻子 · 环纹尾巴';caption.style.color='#e7bd84';root.append(caption);
       const grid=document.createElement('div');grid.style.cssText='display:flex;gap:32px;margin-top:32px';root.append(grid);
@@ -190,16 +240,16 @@ test('real daemon + isolated Chromium: original dock, scenes, gallery, video, pe
       }
     })()`);
     const xiaomanShot=await s.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.resolve('zcode-prism-xiaoman-preview.png'),Buffer.from(xiaomanShot.data,'base64'));
-    await E(`(()=>{${artSource}\nconst root=document.querySelector('#character-review');root.replaceChildren();
-      const title=document.createElement('h1');title.textContent='小满 · 小葵 · 小新';title.style.cssText='font-size:32px;font-weight:500';root.append(title);
-      const subtitle=document.createElement('p');subtitle.textContent='属于你的三个伙伴';subtitle.style.color='#adbdce';root.append(subtitle);
-      const grid=document.createElement('div');grid.style.cssText='display:flex;gap:24px;margin-top:20px';root.append(grid);
-      for(const [kind,label,detail]of [['xiaoman','小满','橘色虎斑 · 粉鼻子'],['xiaokui','小葵','黑橘分脸 · 白胸白爪'],['xiaoxin','小新','蓝眼睛 · 长毛围脖']]){
-        const card=document.createElement('section');card.style.cssText='width:300px;padding:24px;border-radius:28px;background:#ffffff07;border:1px solid #ffffff12;text-align:center';
+    await E(`(async()=>{${artSource}\nfor(let i=0;i<100&&!animePets.artReady();i++)await new Promise(r=>setTimeout(r,20));\nconst root=document.querySelector('#character-review');root.replaceChildren();
+      const title=document.createElement('h1');title.textContent='小虎 · 小满 · 小葵 · 小新 · 十九';title.style.cssText='font-size:32px;font-weight:500';root.append(title);
+      const subtitle=document.createElement('p');subtitle.textContent='照片里的伙伴 · 本机待验收';subtitle.style.color='#adbdce';root.append(subtitle);
+      const grid=document.createElement('div');grid.style.cssText='display:flex;gap:16px;margin-top:20px';root.append(grid);
+      for(const [kind,label,detail]of [['xiaohu','小虎','灰棕虎斑 · 花边项圈'],['xiaoman','小满','橘色虎斑 · 粉鼻子'],['xiaokui','小葵','黑橘分脸 · 白胸白爪'],['xiaoxin','小新','蓝眼睛 · 长毛围脖'],['shijiu','十九','奶油金长毛 · 圆脸大眼']]){
+        const card=document.createElement('section');card.style.cssText='width:220px;padding:16px;border-radius:24px;background:#ffffff07;border:1px solid #ffffff12;text-align:center';
         const title=document.createElement('h2');title.textContent=label;card.append(title);
         function pic(pose,w,h){const c=document.createElement('canvas');c.width=w*2;c.height=h*2;c.style.cssText='width:'+w+'px;height:'+h+'px';const ctx=c.getContext('2d'),part=animePets.layers(kind,pose,0,{noShadow:true})[0];animePets.paint(ctx,part,0,0,c.width,c.height);return c;}
-        card.append(pic('idle',230,245));const note=document.createElement('p');note.textContent=detail;note.style.color='#bdc7d1';card.append(note);
-        const row=document.createElement('div');row.append(pic('happy',105,112),pic('sleep',105,112));card.append(row);grid.append(card);
+        card.append(pic('idle',188,215));const note=document.createElement('p');note.textContent=detail;note.style.color='#bdc7d1';card.append(note);
+        const row=document.createElement('div');row.append(pic('happy',86,96),pic('sleep',86,96));card.append(row);grid.append(card);
       }
     })()`);
     const familyShot=await s.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.resolve('zcode-prism-family-preview.png'),Buffer.from(familyShot.data,'base64'));

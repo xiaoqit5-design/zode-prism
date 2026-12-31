@@ -1,6 +1,7 @@
 /* Zcode Prism · GPL-3.0-only · Open-source privacy, security and attribution gate.
  * Run via `npm run test:gates` before committing or publishing to GitHub. */
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -71,6 +72,16 @@ export function runPrivacyAndLicenseGate({ rootDir = REPO_ROOT } = {}) {
     else errors.push('Missing or modified wallpaper asset: prism/' + asset.file);
   }
   const allFiles = walkFiles(rootDir);
+  try {
+    const pets=JSON.parse(fs.readFileSync(path.join(rootDir,'assets/pets/manifest.json'),'utf8'));
+    const names=new Set(['xiaohu','xiaoman','xiaokui','xiaoxin','shijiu','cat-jumps']);
+    for(const item of pets){
+      if(!names.delete(item.kind)||item.file!=='assets/pets/'+item.kind+'.png'||!/^[a-f0-9]{64}$/.test(item.sha256))throw Error('Invalid pet art manifest');
+      const bytes=fs.readFileSync(path.join(rootDir,item.file));
+      if(bytes.subarray(0,8).toString('hex')!=='89504e470d0a1a0a'||createHash('sha256').update(bytes).digest('hex')!==item.sha256)throw Error('Modified pet art: '+item.kind);
+      approved.add(item.file);
+    }
+  }catch(e){errors.push(e.message);}
   for (const full of allFiles) {
     const rel = path.relative(rootDir, full).replace(/\\/g, '/');
     if (GENERATED_PREVIEWS.test(rel)) continue;

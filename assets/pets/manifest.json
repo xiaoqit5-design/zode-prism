@@ -1,0 +1,32 @@
+[
+  {
+    "kind": "xiaohu",
+    "file": "assets/pets/xiaohu.png",
+    "sha256": "4b1c0b7281c7801074f9f5e13f5909da488dff8589bf188aa9378af3dabf14b2"
+  },
+  {
+    "kind": "xiaoman",
+    "file": "assets/pets/xiaoman.png",
+    "sha256": "024c328e70325f44beb5374019c561b70c0c7dfa50bc55f817b33ada1b411144"
+  },
+  {
+    "kind": "xiaokui",
+    "file": "assets/pets/xiaokui.png",
+    "sha256": "2097a92cadac8f8d9d31374081b15b3469fed73bd13b39aca9ab6aa526348c3e"
+  },
+  {
+    "kind": "xiaoxin",
+    "file": "assets/pets/xiaoxin.png",
+    "sha256": "4b16d36c11b22305f1a1345148727fb7ca05a47a79e3402e0858b4fd43ae1594"
+  },
+  {
+    "kind": "shijiu",
+    "file": "assets/pets/shijiu.png",
+    "sha256": "2af1449d8033a6b329f0342898e6b4ae13f062684a1bcf2cdd1f25a5749e3507"
+  },
+  {
+    "kind": "cat-jumps",
+    "file": "assets/pets/cat-jumps.png",
+    "sha256": "034138576926dda60c6cd26d5e22ff9e6805159fc82b1a24707bd2de56f9eb3b"
+  }
+]
