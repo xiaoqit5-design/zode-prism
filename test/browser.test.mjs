@@ -44,6 +44,8 @@ test('real daemon + isolated Chromium: original dock, scenes, gallery, video, pe
     const inspect=async()=>{const list=await(await fetch(`http://127.0.0.1:${port}/json/list`)).json();return {running:true,port,pages:list.filter(t=>t.url===pathToFileURL(html).href)};};
     let target;await wait(async()=>{target=(await inspect()).pages[0];return target;},'fixture did not load');
     s=new Session(target.webSocketDebuggerUrl,port);await s.connect();
+    // Chrome lists a target as soon as navigation commits; the fixture DOM may still be parsing.
+    await wait(()=>s.evaluate(`document.readyState!=='loading' && !!document.querySelector('[data-testid="v4-composer"]')`).catch(()=>false),'fixture DOM did not finish parsing');
     // A typed projection and local diagnostic reader model the observed ZCode 4.2 contract.
     await s.evaluate(`(()=>{
       const owner=document.querySelector('[data-testid="v4-composer"]');owner.closest('section').setAttribute('data-session-pane-root','');owner.closest('section').setAttribute('data-session-id','fixture-a');

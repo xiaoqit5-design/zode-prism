@@ -1,4 +1,4 @@
-# Zcode Prism 0.4.0
+# Zcode Prism 0.4.1
 
 面向 Windows ZCode 的独立 Prism 移植版。此版本直接移植 **Codex Prism 0.4.8 的 Dock、光学运行时、壁纸画廊和完整像素伙伴系统**，补充 ZCode 页面结构与颜色变量适配，并加入签名界面热更新。无需 npm 依赖，不修改 ZCode 安装包。
 

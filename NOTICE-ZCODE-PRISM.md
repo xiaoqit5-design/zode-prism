@@ -1,6 +1,6 @@
 # Zcode Prism derivative notice
 
-Zcode Prism 0.4.0 is an independent Windows ZCode adaptation of Codex Prism 0.4.8, incorporating Obsidian Prism work by RMvdesi and the Codex Prism contributors. It is licensed GPL-3.0-only.
+Zcode Prism 0.4.1 is an independent Windows ZCode adaptation of Codex Prism 0.4.8, incorporating Obsidian Prism work by RMvdesi and the Codex Prism contributors. It is licensed GPL-3.0-only.
 
 The `prism/` directory vendors the Codex Prism runtime, schema, local storage, media transfer, optional Wallpaper Engine integration and bundled Spectrum assets needed to run independently. Original source attribution is retained. The vendored store's data root is changed to `.zcode-prism` (or `ZCODE_PRISM_DATA_DIR`), and package metadata identifies this adaptation's runtime version. Runtime assembly namespaces the copied UI, changes target guards for ZCode, supplies reversible structural anchors and semantic color mappings, replaces task/usage components with inactive adapters, and substitutes app-specific views.
 

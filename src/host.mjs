@@ -13,7 +13,7 @@ import { targets } from './cdp.mjs';
 const exec = promisify(execFile);
 export const root = fileURLToPath(new URL('../',import.meta.url));
 const cli = path.join(root,'bin/zcode-prism.mjs');
-const version = '0.4.0';
+const version = '0.4.1';
 export function executable() {
   const candidates=[process.env.ZCODE_PRISM_EXE,path.join(process.env.LOCALAPPDATA||'','Programs/ZCode/ZCode.exe'),
     'C:/Program Files/ZCode/ZCode.exe'];

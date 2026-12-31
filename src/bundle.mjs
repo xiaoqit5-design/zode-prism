@@ -33,7 +33,7 @@ export function runtimeBundle(update=null) {
   const native=`const native=getComputedStyle(de);for(const [key,token,fallback] of [['bg','background','#17171a'],['side','sidebar','#111114'],['card','card','#232329'],['ink','foreground','#eee'],['accent','primary','#a78bfa']])de.style.setProperty('--zp-native-'+key,native.getPropertyValue('--color-'+token).trim()||fallback);`;
   source=source.replace('let config = initial, disposed',`${read('zcode-views.js')}\n${native}\nlet config = initial, disposed`);
   source=source.replace("location.pathname==='/index.html'", "/\\/out\\/renderer\\/index\\.html$/i.test(location.pathname)");
-  source=source.replace('win.__zcodePrismDispose = dispose;',`win.__zcodePrism={version:'0.4.0',build:'__ZCODE_BUILD__',dispose,inspect:()=>({config,ready:!!dock,hasWallpaper:!!paper?.media,pets:mascot?.inspect(),usage:zcodeUsageController?.inspect()}),heartbeat:()=>{}};win.__zcodePrismDispose = dispose;`);
+  source=source.replace('win.__zcodePrismDispose = dispose;',`win.__zcodePrism={version:'0.4.1',build:'__ZCODE_BUILD__',dispose,inspect:()=>({config,ready:!!dock,hasWallpaper:!!paper?.media,pets:mascot?.inspect(),usage:zcodeUsageController?.inspect()}),heartbeat:()=>{}};win.__zcodePrismDispose = dispose;`);
   source=source.replace("text('启用 Codex Prism','Enable Codex Prism')", "text('启用 Zcode Prism','Enable Zcode Prism')");
   source=source.replace("if (name.startsWith('--zcode-prism-'))", "if (name.startsWith('--zcode-prism-') || name.startsWith('--zp-native-'))");
   // Upgrade the v0.1 adapter in-place, with no application restart or editor changes.
