@@ -95,7 +95,7 @@ export async function runDaemon(inspect,daemonPid,options={}) {
       }
     }catch(e){uploads.delete(entry);log('设置操作失败：'+e.message);await mediaError(entry,e.message==='library-full'?'full':'failed');}
   }
-  log('Zcode Prism 0.4.2 daemon started');
+  log('Zcode Prism 0.4.3 daemon started');
   try {
     while(!stopped&&!fs.existsSync(stopFlag)){
       try {
@@ -118,7 +118,7 @@ export async function runDaemon(inspect,daemonPid,options={}) {
         }
         for(const [id,entry] of sessions)if(!current.has(id)){entry.ready=false;uploads.delete(entry);entry.session.close();sessions.delete(id);}
         for(const [entry,up] of uploads)if(Date.now()-up.at>120000)uploads.delete(entry);
-        writeJson('state.json',{status:sessions.size?'ready':state.running?'restart-required':'waiting-for-zcode',version:'0.4.2',build,attachedWindows:sessions.size,port:state.port,updatedAt:new Date().toISOString()});lastError='';
+        writeJson('state.json',{status:sessions.size?'ready':state.running?'restart-required':'waiting-for-zcode',version:'0.4.3',build,attachedWindows:sessions.size,port:state.port,updatedAt:new Date().toISOString()});lastError='';
       }catch(e){if(lastError!==e.message){log(e.stack||e.message);lastError=e.message;}writeJson('state.json',{status:'error',error:e.message,updatedAt:new Date().toISOString()});}
       for(let i=0;i<16&&!stopped&&!fs.existsSync(stopFlag);i++)await new Promise(r=>setTimeout(r,250));
     }

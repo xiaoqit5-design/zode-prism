@@ -326,7 +326,65 @@ const animePets=(()=>{
     head(90,77);
     if(s.winter){const color=longhair?'#7799b5':'#d2a954';path('M58 112 Q90 125 122 112 L123 120 Q90 137 57 120Z',color,ink,1.5);path('M108 126 L119 122 L126 149 L114 153Z',color,ink,1.4);}
   }
-  const xiaokui=(ctx,s)=>portraitCat(ctx,s,false),xiaoxin=(ctx,s)=>portraitCat(ctx,s,true);
+  const xiaokui=(ctx,s)=>portraitCat(ctx,s,false);
+  // 小新 has its own ragdoll anatomy: a broad soft face, low rounded ears,
+  // a full flowing ruff, feathered legs and a thick plume tail.
+  function xiaoxin(ctx,s){
+    const {path,oval}=brush(ctx),white='#fcfaf2',cream='#e9e2d2',fur='#c2b19a',seal='#66574f',deep='#493e39',edge='#8d8173';
+    const line=(d,color='#d9d0bf',w=1.3)=>path(d,null,color,w);
+    function face(x,y,k=1){
+      ctx.save();ctx.translate(x,y);ctx.scale(k,k);
+      path('M-36 -15 C-43 -26 -44 -39 -40 -43 Q-25 -43 -14 -26Z',seal,edge,1.4);
+      path('M36 -15 C43 -26 44 -39 40 -43 Q25 -43 14 -26Z',seal,edge,1.4);
+      path('M-35 -23 Q-39 -32 -36 -37 Q-26 -35 -22 -26Z','#c7b4af',null);
+      path('M35 -23 Q39 -32 36 -37 Q26 -35 22 -26Z','#c7b4af',null);
+      // Soft rounded cheek volumes replace the sharp triangular tufts.
+      path('M0 -31 C23 -33 41 -20 44 -2 Q52 7 48 16 Q53 24 43 29 Q40 38 28 38 Q15 46 0 42 Q-15 46 -28 38 Q-40 38 -43 29 Q-53 24 -48 16 Q-52 7 -44 -2 C-41 -20 -23 -33 0 -31Z',fur,edge,1.5);
+      path('M-3 -29 C-25 -34 -42 -17 -44 1 Q-47 15 -37 24 L-20 23 Q-9 4 -3 -29Z',seal,null);
+      path('M3 -29 C25 -34 42 -17 44 1 Q47 15 37 24 L20 23 Q9 4 3 -29Z',seal,null);
+      // White blaze: narrow at the forehead, wide across both cheeks and chin.
+      path('M0 -28 C-6 -17 -10 -1 -18 8 Q-27 18 -37 23 Q-42 33 -26 36 Q-15 44 0 40 Q15 44 26 36 Q42 33 37 23 Q27 18 18 8 C10 -1 6 -17 0 -28Z',white,null);
+      for(const x of [-21,21]){
+        if(s.closed)line(`M${x-10} 2 Q${x} 10 ${x+10} 2`,'#d6c7b7',2.1);
+        else if(s.happy)line(`M${x-10} 4 Q${x} -6 ${x+10} 4`,'#e5d8c6',2.1);
+        else{
+          path(`M${x-12} 0 Q${x} -10 ${x+12} 0 Q${x+7} 13 ${x} 13 Q${x-8} 12 ${x-12} 0Z`,'#fff9ee',deep,1.3);
+          oval(x,3,8.6,10,'#8ac8e1',null);oval(x,4,6.7,8,'#5b99bf',null);
+          oval(x+.5,4,4,7.3,'#2c3c4e',null);oval(x-2.7,-.5,3,2.5,'#fff',null);oval(x+3.5,8,1.5,1.4,'#ccecf7',null);
+          line(`M${x-12} 0 Q${x} -9 ${x+12} 0`,deep,1.6);
+        }
+      }
+      oval(-10,26,15,10,white,null);oval(10,26,15,10,white,null);
+      path('M-6 20 Q0 17 6 20 Q5 24 0 27 Q-5 24 -6 20Z','#dda9a5','#a88b84',1);
+      line('M0 27 V30 M0 30 Q-5 34 -10 31 M0 30 Q5 34 10 31','#9b8b80',1.2);
+      for(const d of ['M-24 25 Q-39 21 -53 22','M-24 29 Q-42 29 -54 33','M24 25 Q39 21 53 22','M24 29 Q42 29 54 33'])line(d,'#efe8da',1.1);
+      for(const d of ['M-44 18 Q-38 24 -32 23','M-39 29 Q-31 35 -26 33','M44 18 Q38 24 32 23','M39 29 Q31 35 26 33'])line(d,'#ddd2bf',.8);
+      ctx.restore();
+    }
+    if(s.sleep){
+      path('M52 151 C58 128 112 122 139 143 Q156 155 146 171 Q136 187 104 188 L65 185 Q39 180 52 151Z',cream,edge,1.6);
+      path('M108 132 Q132 132 142 147 Q145 159 137 166 Q125 160 117 151Z',fur,null);
+      path('M141 160 C168 180 126 194 91 181 Q82 174 96 170 Q126 183 141 160Z',seal,edge,1.4);
+      face(65,150,.72);oval(65,182,17,5,white,edge,1.2);
+      for(const d of ['M106 137 Q115 143 119 152','M120 176 Q135 180 144 175'])line(d,'#b3a18a',1);return;
+    }
+    // Long broad plume, softly feathered rather than a thin upright loop.
+    path('M57 160 C38 167 21 163 13 146 Q7 140 12 134 Q7 128 13 126 Q18 130 23 131 Q29 144 45 140 Q61 141 65 152Z',seal,edge,1.6);
+    for(const d of ['M17 135 Q24 151 41 150','M18 145 Q28 160 44 156','M29 143 Q39 149 48 147'])line(d,'#8e7a68',1.2);
+    path('M64 94 C49 104 42 124 39 143 Q33 154 38 161 Q32 170 39 174 Q35 183 47 185 Q62 195 90 191 Q118 195 135 184 Q144 182 139 175 Q147 169 141 161 Q148 153 141 145 C139 122 126 101 115 94Z',cream,edge,1.6);
+    path('M48 125 Q39 151 43 175 Q48 186 62 187 L73 142Z',fur,null);
+    path('M124 121 Q142 145 136 173 Q130 186 117 188 L109 139Z','#ad9981',null);
+    // Broad white ruff with overlapping rounded locks, spreading onto the shoulders.
+    path('M60 89 Q90 103 120 89 Q128 102 129 115 Q141 124 134 131 Q144 140 134 145 Q141 156 130 157 Q134 166 121 165 Q118 177 107 170 Q99 181 90 175 Q80 183 73 172 Q60 178 58 166 Q45 168 49 157 Q36 155 45 145 Q35 138 45 131 Q37 123 49 116 Q51 101 60 89Z',white,edge,1.1);
+    // Front paws emerge from the long chest hair and remain white.
+    for(const [i,x]of [[0,68],[1,99]]){
+      if(s.happy&&i===1){path('M108 145 Q124 134 125 118 Q130 110 137 118 Q142 139 118 158Z',white,edge,1.3);oval(132,119,8,10,white,edge,1.2);oval(132,121,3.5,4,'#e2b4b0',null);}
+      else{const y=s.walking&&s.step===i?181:188;path(`M${x} 151 Q${x-3} 173 ${x-1} ${y} Q${x+7} ${y+6} ${x+18} ${y} Q${x+19} 170 ${x+15} 152`,white,edge,1.2);line(`M${x+4} ${y-1} V${y+2} M${x+10} ${y-1} V${y+2}`,'#c7bfae',.9);}
+    }
+    for(const d of ['M60 112 Q54 126 55 141','M71 117 Q66 136 70 153','M83 122 Q77 147 83 164','M98 119 Q104 144 97 165','M112 116 Q122 132 117 153','M125 113 Q132 128 129 140'])line(d,'#e1d9c8',1.1);
+    face(90,66);
+    if(s.winter){path('M58 108 Q90 121 122 108 L121 116 Q90 130 59 116Z','#8aafc4',edge,1.2);path('M107 121 L118 118 L123 142 L112 145Z','#8aafc4',edge,1.2);}
+  }
   const painters={doraemon,pikachu,totoro,xiaohu,xiaoman,xiaokui,xiaoxin};
   function paint(ctx,part,x,y,width,height){
     const s=part.vector;ctx.save();ctx.imageSmoothingEnabled=true;ctx.lineCap='round';ctx.lineJoin='round';
