@@ -106,7 +106,7 @@ test/                   核心、更新与真实后台浏览器测试
 
 ## 在线更新与发布（维护者）
 
-更新只查询 `project.json` 中 `repository` 指向的 GitHub 仓库，请求不带任何凭据，因此仓库必须公开。GitHub 不生成密钥，也不参与签名：发布者密钥由维护者在本机 Windows 账户的 CNG 存储中生成，私钥不可导出，仓库只保存公钥 `src/updates/publisher.pub`。完整规则见 `UPDATES.md`，基本步骤：
+更新只查询 `project.json` 中 `repository` 指向的 GitHub 仓库，请求不带任何凭据，因此仓库必须公开。未登录的 GitHub API 每个 IP 每小时只有 60 次配额，公司网络共享出口 IP 时很容易被用尽；更新器在 API 被限流时会改用 GitHub 的公开发布页获取版本和附件，拿到的包仍必须通过公钥验签，安全门槛不变。GitHub 不生成密钥，也不参与签名：发布者密钥由维护者在本机 Windows 账户的 CNG 存储中生成，私钥不可导出，仓库只保存公钥 `src/updates/publisher.pub`。完整规则见 `UPDATES.md`，基本步骤：
 
 ```powershell
 npm.cmd run update:key     # 仅首次：在本机创建不可导出的 P-256 密钥并写入公钥

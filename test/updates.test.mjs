@@ -199,15 +199,16 @@ test('a manual update tolerates one transient gateway failure within the origina
 });
 test('manual checks distinguish a newer local UI, timeouts and access refusals',async t=>{
   const entry={};
-  for(const [request,status] of [
-    [async()=>{throw new DOMException('Aborted','TimeoutError')},'timeout'],
-    [async()=>new Response(null,{status:403}),'denied'],
-    [async()=>new Response(null,{status:403,headers:{'x-ratelimit-remaining':'0'}}),'rate'],
+  // Only an exhausted budget reaches the public release pages; timeouts and refusals stop at the API.
+  for(const [request,status,calls] of [
+    [async()=>{throw new DOMException('Aborted','TimeoutError')},'timeout',1],
+    [async()=>new Response(null,{status:403}),'denied',1],
+    [async()=>new Response(null,{status:403,headers:{'x-ratelimit-remaining':'0'}}),'rate',2],
   ]){
     let count=0;
     const s=createUpdater({homeDir:home(t),request:()=>{count++;return request()}});
     await s.command(entry,{action:'check'});
-    assert.equal(s.state().phase,status);assert.equal(count,1);
+    assert.equal(s.state().phase,status);assert.equal(count,calls);
     assert.equal(s.state().current,BASE_VERSION);
   }
   const old=fixture(t,'0.0.1');
@@ -230,6 +231,59 @@ test('GitHub release requests reject draft builds, cross-origin redirect chains 
   let calls=0;
   assert.equal(await download(asset,async()=>++calls===1?Response.redirect('https://release-assets.githubusercontent.com/test',302):new Response(raw)),raw);
   assert.equal(calls,2);
+});
+test('an exhausted API budget falls back to the public release pages. The pinned signature stays the gate',async t=>{
+  const page='https://github.com/'+PROJECT+'/releases/download/v'+next+'/'+ASSET,calls=[];
+  const request=async(url,opts={})=>{
+    calls.push([url,opts.method||'GET']);
+    if(url.startsWith('https://api.github.com/'))return new Response(null,{status:403,headers:{'x-ratelimit-remaining':'0'}});
+    if(url.endsWith('/releases/latest'))return new Response(null,{status:302,headers:{location:'https://github.com/'+PROJECT+'/releases/tag/v'+next}});
+    if(url===page)return new Response(null,{status:302,headers:{location:'https://release-assets.githubusercontent.com/asset?sig=1'}});
+    if(url.startsWith('https://release-assets.githubusercontent.com/'))return opts.method==='HEAD'?new Response(null,{status:200,headers:{'content-length':String(Buffer.byteLength(raw))}}):new Response(raw);
+    throw Error('unexpected '+url);
+  };
+  const s=createUpdater({homeDir:home(t),request,verify}),entry={};
+  await s.command(entry,{action:'check'});
+  assert.equal(s.state().phase,'available');assert.equal(s.state().available,next);
+  await s.command(entry,{action:'install',version:next});
+  assert.equal(s.pending,true);
+  await s.apply([entry],async()=>{});
+  assert.equal(s.state().phase,'installed');assert.equal(s.ui.version,next);
+  // API lookup, page lookup, two HEADs, then the download through the same single storage redirect.
+  assert.deepEqual(calls.map(c=>c[1]),['GET','GET','HEAD','HEAD','GET','GET']);
+  assert.ok(calls.every(([url])=>url.startsWith('https://api.github.com/')||url.startsWith('https://github.com/'+PROJECT+'/')||url.startsWith('https://release-assets.githubusercontent.com/')));
+  // The same pages serving a tampered package are rejected exactly like a tampered API response.
+  const tampered=createUpdater({homeDir:home(t),verify,request:(url,opts)=>url.startsWith('https://release-assets.githubusercontent.com/')&&opts.method!=='HEAD'?Promise.resolve(new Response(raw.replace(next,second))):request(url,opts)});
+  await tampered.command(entry,{action:'check'});
+  assert.equal(tampered.state().phase,'available');
+  await tampered.command(entry,{action:'install',version:next});
+  assert.equal(tampered.state().phase,'rejected');assert.equal(tampered.ui,null);
+});
+test('the page fallback refuses foreign redirects and tag pages, and other API errors never reach it',async()=>{
+  const asset={version:next,web:true,size:Buffer.byteLength(raw)};
+  for(const dest of ['https://invalid.example/x','http://release-assets.githubusercontent.com/a','https://release-assets.githubusercontent.com:444/x']){
+    await assert.rejects(download(asset,async()=>Response.redirect(dest,302)),/redirect/);
+  }
+  await assert.rejects(download(asset,async()=>new Response('short')),/integrity/);
+  for(const location of ['https://github.com/'+PROJECT+'/releases','https://github.com/Other/Other/releases/tag/v'+next,'https://invalid.example/'+PROJECT+'/releases/tag/v'+next]){
+    await assert.rejects(latest(async url=>url.startsWith('https://api.github.com/')?new Response(null,{status:429}):new Response(null,{status:302,headers:{location}})),/unpublished/);
+  }
+  await assert.rejects(latest(async url=>url.startsWith('https://api.github.com/')?new Response(null,{status:429}):new Response(null,{status:429})),/rate/);
+  const calls=[];
+  await assert.rejects(latest(async url=>{calls.push(url);return new Response(null,{status:404});}),/unpublished/);
+  assert.deepEqual(calls,['https://api.github.com/repos/'+PROJECT+'/releases/latest']);
+  assert.equal((await latest(async url=>url.startsWith('https://api.github.com/')?new Response(null,{status:429}):url.endsWith('/releases/latest')?new Response(null,{status:302,headers:{location:'https://github.com/'+PROJECT+'/releases/tag/v'+next}}):new Response(null,{status:404}))).manual,true);
+});
+test('a rate-limited asset API falls back to the public download link and still checks the API digest',async()=>{
+  const asset={version:next,id:42,size:Buffer.byteLength(raw),digest:digest(raw)};
+  const page='https://github.com/'+PROJECT+'/releases/download/v'+next+'/'+ASSET;
+  const request=async url=>{
+    if(url.startsWith('https://api.github.com/'))return new Response(null,{status:429});
+    if(url===page)return new Response(null,{status:302,headers:{location:'https://objects.githubusercontent.com/asset'}});
+    return new Response(raw);
+  };
+  assert.equal(await download(asset,request),raw);
+  await assert.rejects(download({...asset,digest:digest('other')},request),/integrity/);
 });
 test('recovery bypasses a broken UI and preserves settings and the cached bytes in a backup',t=>{
   const dir=home(t),p=getPaths(dir);

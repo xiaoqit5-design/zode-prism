@@ -7,6 +7,7 @@ Zcode Prism 的在线更新沿用 Codex Prism 的"签名界面包"设计，只�
 - 守护进程（`src/daemon.mjs`、`src/host.mjs`）、运行时编译器（`src/bundle.mjs`、`src/update-compiler.mjs`）、配置结构和 `tools/` 始终来自用户本机的完整安装，热更新永远不会改写它们。
 - 可以被热更新的只有 `src/update-compiler.mjs` 中 `UI_PARTS` 列出的 38 个文件：30 个上游运行时界面文件（`prism/src/runtime/`）加 8 个 `zcode/*` 适配层文件（`src/`）。
 - 用户在「系统 → 界面热更新」手动检查 → 确认 → 守护进程下载 → 用安装包内的 `src/updates/publisher.pub` 验签 → 在所有窗口一次性切换 → 保留上一代，可离线回退一次。检查与下载都不带任何凭据。
+- 未登录的 GitHub API 按 IP 限流（每小时 60 次）。API 返回限流时，更新器改用 GitHub 公开发布页：从 `releases/latest` 的重定向读取最新正式版标签，从固定的 `releases/download/v<版本>/zcode-prism-ui.json` 链接下载，只允许一次指向 GitHub 发布存储主机的重定向。这条路径拿到的包同样必须通过公钥验签，任何其他错误（超时、拒绝访问、404）都不会触发回退。
 
 ## 界面包还是完整包
 
