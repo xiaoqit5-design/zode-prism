@@ -29,7 +29,7 @@ test('full Prism bundle parses and includes original gallery and video controls'
   assert(!source.includes("location.protocol !== 'app:'"));
 });
 test('anime species persist independently and mixed teams stay capped at four',()=>{
-  for(const species of ['doraemon','pikachu','totoro','xiaohu'])assert.equal(normalize({mascot:{species}}).mascot.species,species);
+  for(const species of ['doraemon','pikachu','totoro','xiaohu','xiaoman','xiaokui','xiaoxin'])assert.equal(normalize({mascot:{species}}).mascot.species,species);
   assert.equal(normalize({mascot:{species:'小虎'}}).mascot.species,'cat');
   const c=normalize({mascot:{customTeam:true,lineup:['doraemon','pikachu','totoro','xiaohu','cat','clawd','pikachu']}});
   assert.deepEqual(c.mascot.lineup,['doraemon','pikachu','totoro','xiaohu']);
@@ -38,7 +38,7 @@ test('anime species persist independently and mixed teams stay capped at four',(
 test('vector characters retain distinct expressions, reuse frames, and fit the existing stage',()=>{
   const context=createContext({});new Script(fs.readFileSync(new URL('../src/anime-pets.js',import.meta.url),'utf8')+';globalThis.art=animePets;').runInContext(context);
   const signatures=new Set();
-  for(const kind of ['doraemon','pikachu','totoro','xiaohu']){
+  for(const kind of ['doraemon','pikachu','totoro','xiaohu','xiaoman','xiaokui','xiaoxin']){
     const idle=context.art.layers(kind,'idle',0,{noShadow:true})[0];signatures.add(idle.signature);
     const sleeping=context.art.layers(kind,'sleep',0,{noShadow:true})[0];
     const blink=context.art.layers(kind,'idle',0,{noShadow:true,blink:true})[0];
@@ -49,7 +49,7 @@ test('vector characters retain distinct expressions, reuse frames, and fit the e
     assert.equal(idle,context.art.layers(kind,'idle',0,{noShadow:true})[0]);
     assert((17+idle.oy)*3>=0);assert((17+idle.oy+idle.h)*3<=84);
   }
-  assert.equal(signatures.size,4);
+  assert.equal(signatures.size,7);
 });
 test('小虎 paints every state on a recorded canvas: ruffled collar, ringed tail and winter scarf',()=>{
   const context=createContext({Path2D:class{constructor(d){this.d=d;}}});new Script(fs.readFileSync(new URL('../src/anime-pets.js',import.meta.url),'utf8')+';globalThis.art=animePets;').runInContext(context);

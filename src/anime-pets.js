@@ -7,6 +7,9 @@ const animePets=(()=>{
     pikachu:{'#':'#ffda43',s:'#dcaa30',o:'#59412e'},
     totoro:{'#':'#90988e',s:'#69786e',o:'#36433d'},
     xiaohu:{'#':'#a49a8c',s:'#857a6d',o:'#2e2824'},
+    xiaoman:{'#':'#dca15d',s:'#bb7940',o:'#70482e'},
+    xiaokui:{'#':'#f5f0e6',s:'#d69350',o:'#353238'},
+    xiaoxin:{'#':'#f4f1e7',s:'#968271',o:'#4c403c'},
   };
   const cache=new Map();
   function brush(ctx){
@@ -198,7 +201,133 @@ const animePets=(()=>{
     }
     if(s.walking)ctx.restore();
   }
-  const painters={doraemon,pikachu,totoro,xiaohu};
+  // 小满: orange mackerel tabby, authored from the owner's two photo collections.
+  // Long ears, olive amber eyes, a pale muzzle and belly, M forehead and ringed tail.
+  function xiaoman(ctx,s){
+    const {path,oval}=brush(ctx),coat='#dda35f',shade='#bd7c42',stripe='#a16333',cream='#f7dfb4',ink='#754b32',pink='#db9b94';
+    const line=(d,color=ink,w=2)=>path(d,null,color,w);
+    const tail=(d)=>{line(d,ink,14);line(d,coat,10);};
+    function face(cx,cy,scale=1){
+      ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
+      path('M-37 -13 Q-48 -38 -42 -57 Q-20 -50 -12 -33Z',coat,ink,2);
+      path('M37 -13 Q48 -38 42 -57 Q20 -50 12 -33Z',coat,ink,2);
+      path('M-36 -24 L-38 -47 Q-24 -42 -20 -30Z',pink,null);
+      path('M36 -24 L38 -47 Q24 -42 20 -30Z',pink,null);
+      path('M0 -37 C27 -39 45 -20 47 2 Q49 29 24 37 Q0 48 -24 37 Q-49 29 -47 2 C-45 -20 -27 -39 0 -37Z',coat,ink,2);
+      path('M32 -23 Q54 6 34 27 Q23 38 11 39 Q43 13 32 -23Z',shade,null);
+      // Distinct pale eye rims and M-shaped forehead, with tapered cheek markings.
+      for(const d of ['M-25 -31 L-15 -14 L-8 -27','M25 -31 L15 -14 L8 -27','M-3 -36 L-1 -18','M3 -36 L1 -18'])line(d,stripe,3.4);
+      for(const d of ['M-44 -3 L-30 4 L-42 5','M-44 11 L-29 16 L-40 19','M44 -3 L30 4 L42 5','M44 11 L29 16 L40 19'])path(d,stripe,null);
+      for(const x of [-19,19]){
+        if(s.closed)line(`M${x-10} 5 Q${x} 12 ${x+10} 5`,ink,2.5);
+        else if(s.happy)line(`M${x-10} 7 Q${x} -3 ${x+10} 7`,ink,2.5);
+        else{
+          path(`M${x-12} 4 Q${x} -9 ${x+12} 3 Q${x+4} 17 ${x-12} 4Z`,'#fff3dc',ink,1.6);
+          oval(x,4,8,8.5,'#9b975f',null);oval(x+1,4,4.3,7.4,'#302c23',null);
+          oval(x-2,0,2.5,2.2,'#fff',null);
+        }
+      }
+      oval(-9,23,13,9,cream,null);oval(9,23,13,9,cream,null);oval(0,33,14,5,cream,null);
+      path('M-6 19 Q0 15 6 19 L0 25Z',pink,ink,1.1);
+      line('M0 25 L0 29 M0 28 Q-5 34 -10 29 M0 28 Q5 34 10 29',ink,1.3);
+      for(const d of ['M-20 23 L-51 18','M-20 27 L-52 28','M20 23 L51 18','M20 27 L52 28'])line(d,'#f9e7cc',1.5);
+      ctx.restore();
+    }
+    if(s.sleep){
+      // Curled, low sleeping silhouette, rather than a compressed standing cat.
+      oval(96,157,54,30,coat,ink,2.2);oval(100,158,31,20,cream,null);
+      for(const d of ['M103 131 L98 141','M120 137 L112 148','M134 148 L124 157'])line(d,stripe,4);
+      tail('M140 157 C157 179 114 191 91 176');
+      for(const d of ['M138 174 L135 181','M120 180 L118 185','M102 179 L100 183'])line(d,stripe,5);
+      face(61,151,.70);oval(63,182,16,5,coat,ink,1.5);return;
+    }
+    tail(s.step?'M121 169 C159 169 161 143 149 132':'M121 169 C155 175 168 151 158 137');
+    for(const d of (s.step?['M145 168 L151 172','M154 153 L161 153','M150 136 L156 133']:['M147 170 L150 176','M159 156 L165 158','M157 140 L163 137']))line(d,stripe,5);
+    path('M70 107 Q49 127 45 169 Q43 186 61 189 L122 189 Q139 181 131 162 Q126 126 108 107Z',coat,ink,2.2);
+    path('M114 120 Q133 149 128 178 L113 186 Q121 151 114 120Z',shade,null);
+    path('M77 115 Q90 108 103 115 Q115 142 103 172 L77 172 Q65 142 77 115Z',cream,null);
+    for(const d of ['M50 142 Q60 142 68 149','M46 156 Q58 157 67 163','M124 141 L113 148','M130 156 L116 162'])line(d,stripe,4);
+    for(const [i,x] of [[0,70],[1,98]]){
+      if(s.happy&&i===1){
+        path('M105 141 Q121 136 125 117 L136 119 Q140 146 113 156Z',coat,ink,2);
+        oval(132,115,9,11,coat,ink,1.7);oval(132,116,4,5,pink,null);
+      }else{
+        const y=s.walking&&s.step===i?181:188;
+        path(`M${x} 137 Q${x-3} 166 ${x} ${y} Q${x+8} ${y+5} ${x+17} ${y} L${x+14} 139`,coat,ink,2);
+        line(`M${x+1} 152 L${x+14} 155 M${x} 164 L${x+14} 167`,stripe,3);
+        line(`M${x+5} ${y-2} L${x+5} ${y+1} M${x+10} ${y-2} L${x+10} ${y+1}`,shade,1);
+      }
+    }
+    face(90,77,1);
+    if(s.winter){path('M58 111 Q90 125 122 111 L122 119 Q90 136 58 119Z','#6e9f8b',ink,1.5);path('M106 124 L117 121 L123 148 L111 150Z','#6e9f8b',ink,1.5);}
+  }
+  // Owner's calico 小葵 and long-haired bicolor 小新. Coat patches are deliberately
+  // asymmetric for 小葵; 小新 has a symmetrical mask, inverted V blaze and mane.
+  function portraitCat(ctx,s,longhair){
+    const {path,oval}=brush(ctx),white='#f7f3e9',shade='#ded8ca',dark=longhair?'#65554d':'#303039',orange='#cc904c',ink=longhair?'#72645d':'#68605a',pink='#dba3a1';
+    const line=(d,color=ink,w=2)=>path(d,null,color,w);
+    function head(x,y,k=1){
+      ctx.save();ctx.translate(x,y);ctx.scale(k,k);
+      path('M-37 -15 Q-47 -43 -39 -57 Q-20 -50 -10 -31Z',longhair?dark:orange,ink,1.8);
+      path('M37 -15 Q47 -43 39 -57 Q20 -50 10 -31Z',dark,ink,1.8);
+      path('M-35 -25 L-36 -47 L-19 -29Z',pink,null);path('M35 -25 L36 -47 L19 -29Z',pink,null);
+      const silhouette=longhair?'M0 -34 Q29 -38 41 -15 L47 -13 L43 -4 L52 3 L46 9 L53 17 L43 21 L46 28 Q24 43 0 41 Q-24 43 -46 28 L-43 21 L-53 17 L-46 9 L-52 3 L-43 -4 L-47 -13 L-41 -15 Q-29 -38 0 -34Z':'M0 -35 C28 -36 44 -19 46 4 Q47 32 21 39 Q0 45 -21 39 Q-47 32 -46 4 C-44 -19 -28 -36 0 -35Z';
+      path(silhouette,longhair?'#c8b9a4':white,ink,2);
+      if(longhair){
+        path('M-7 -30 Q-32 -37 -42 -9 L-47 8 L-40 17 L-43 27 Q-25 33 -12 15Z',dark,null);
+        path('M7 -30 Q32 -37 42 -9 L47 8 L40 17 L43 27 Q25 33 12 15Z',dark,null);
+        // Inverted V rises between the eyes and opens into the white muzzle.
+        path('M0 -32 L-7 -10 L-15 13 L-27 24 Q-30 39 0 40 Q30 39 27 24 L15 13 L7 -10Z',white,null);
+      }else{
+        path('M-3 -34 Q-33 -37 -44 -11 L-44 16 Q-29 25 -12 18 L-9 -6Z',orange,null);
+        path('M4 -35 Q33 -36 44 -12 L45 19 Q32 30 17 22 L12 4Z',dark,null);
+        path('M0 -34 L-7 -8 L-13 13 L-21 24 Q0 34 21 24 L13 13 L7 -8Z',white,null);
+        for(const d of ['M-30 -25 L-20 -10','M-43 -4 L-31 0','M-43 9 L-32 12'])line(d,'#9a6436',2.4);
+      }
+      for(const x of [-21,21]){
+        const eyeInk=x>0||longhair?'#27272c':'#65482d';
+        if(s.closed)line(`M${x-10} 6 Q${x} 13 ${x+10} 6`,longhair?'#d4c9b7':x>0?'#e8dfce':eyeInk,2.3);
+        else if(s.happy)line(`M${x-10} 7 Q${x} -4 ${x+10} 7`,longhair?'#d4c9b7':x>0?'#e8dfce':eyeInk,2.3);
+        else{
+          oval(x,5,longhair?11:12,longhair?11:13,'#f5efdd',eyeInk,1.4);
+          oval(x,5,longhair?8:9,longhair?9:11,longhair?'#90bbd1':'#b7ba65',null);
+          oval(x+1,5,4.5,8,longhair?'#303a47':'#232a22',null);oval(x-3,1,2.8,2.4,'#fff',null);
+          if(longhair)line(`M${x-11} -1 Q${x} -5 ${x+10} 1`,dark,2);
+        }
+      }
+      oval(-9,26,14,9,white,null);oval(9,26,14,9,white,null);
+      // 小葵's small ginger mark is on the viewer's left of the muzzle.
+      if(!longhair)path('M-20 24 Q-12 20 -8 27 L-12 31 Q-21 31 -20 24Z',orange,null);
+      path('M-6 21 Q0 17 6 21 L0 28Z',pink,ink,1.2);line('M0 28 V31 M0 30 Q-5 35 -10 31 M0 30 Q5 35 10 31',ink,1.2);
+      for(const d of ['M-23 27 L-52 23','M-23 31 L-53 33','M23 27 L52 23','M23 31 L53 33'])line(d,'#eee8dc',1.3);
+      ctx.restore();
+    }
+    const tail=s.sleep?'M132 167 Q163 185 112 183':s.step?'M121 175 C153 184 165 163 154 145':'M121 175 Q163 194 157 154';
+    line(tail,ink,longhair?25:17);line(tail,dark,longhair?21:13);
+    if(!longhair){line(s.sleep?'M135 177 L134 184':s.step?'M151 170 L159 173':'M148 179 L150 187',orange,12);}
+    if(s.sleep){
+      oval(98,160,50,28,white,ink,2);
+      path('M94 133 Q122 132 139 148 Q147 163 137 174 Q119 173 111 159Z',longhair?'#a7927f':dark,null);
+      if(!longhair)oval(91,143,15,10,orange,null);
+      head(63,150,.72);oval(64,183,16,5,white,ink,1.3);return;
+    }
+    const body=longhair?'M66 108 Q50 116 44 137 L38 141 L42 151 L35 160 L40 167 L36 178 L45 179 L43 187 Q88 199 137 187 L135 178 L142 173 L137 165 L142 155 L135 150 L137 140 L130 137 Q125 116 114 108Z':'M65 107 Q44 127 41 165 Q37 188 61 190 L121 190 Q144 185 136 162 Q130 126 114 107Z';
+    path(body,white,ink,2);
+    path(longhair?'M52 128 Q41 147 44 179 L57 185 L66 153Z':'M48 140 Q40 151 43 174 L58 183 L66 158Z',longhair?'#bba58c':orange,null);
+    path('M122 130 Q138 151 135 177 L120 187 L112 163Z',dark,null);
+    if(longhair){
+      path('M61 108 L71 117 L77 111 L88 119 L98 112 L107 119 L120 108 L120 131 L128 139 L119 143 L123 154 L112 154 L111 166 L100 161 L91 175 L82 164 L72 169 L69 156 L58 158 L61 143 L52 140 L60 131Z','#fffdf5',null);
+      for(const d of ['M73 126 L69 141','M91 132 L88 157','M108 128 L113 145'])line(d,'#e7e1d5',1.1);
+    }
+    for(const [i,x]of [[0,68],[1,98]]){
+      if(s.happy&&i===1){path('M108 142 Q126 138 128 116 L139 118 Q141 148 115 157Z',white,ink,1.7);oval(134,115,9,11,white,ink,1.5);oval(134,117,4,5,pink,null);}
+      else{const y=s.walking&&s.step===i?181:188;path(`M${x} 142 L${x-1} ${y} Q${x+8} ${y+7} ${x+18} ${y} L${x+15} 143`,white,ink,1.7);line(`M${x+5} ${y-1} V${y+2} M${x+11} ${y-1} V${y+2}`,'#c2b9ac',1);}
+    }
+    head(90,77);
+    if(s.winter){const color=longhair?'#7799b5':'#d2a954';path('M58 112 Q90 125 122 112 L123 120 Q90 137 57 120Z',color,ink,1.5);path('M108 126 L119 122 L126 149 L114 153Z',color,ink,1.4);}
+  }
+  const xiaokui=(ctx,s)=>portraitCat(ctx,s,false),xiaoxin=(ctx,s)=>portraitCat(ctx,s,true);
+  const painters={doraemon,pikachu,totoro,xiaohu,xiaoman,xiaokui,xiaoxin};
   function paint(ctx,part,x,y,width,height){
     const s=part.vector;ctx.save();ctx.imageSmoothingEnabled=true;ctx.lineCap='round';ctx.lineJoin='round';
     ctx.translate(x,y);ctx.scale(width/180,height/192);

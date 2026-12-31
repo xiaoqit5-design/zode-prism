@@ -1,6 +1,6 @@
 # Zcode Prism derivative notice
 
-Zcode Prism 0.4.1 is an independent Windows ZCode adaptation of Codex Prism 0.4.8, incorporating Obsidian Prism work by RMvdesi and the Codex Prism contributors. It is licensed GPL-3.0-only.
+Zcode Prism 0.4.2 is an independent Windows ZCode adaptation of Codex Prism 0.4.8, incorporating Obsidian Prism work by RMvdesi and the Codex Prism contributors. It is licensed GPL-3.0-only.
 
 The `prism/` directory vendors the Codex Prism runtime, schema, local storage, media transfer, optional Wallpaper Engine integration and bundled Spectrum assets needed to run independently. Original source attribution is retained. The vendored store's data root is changed to `.zcode-prism` (or `ZCODE_PRISM_DATA_DIR`), and package metadata identifies this adaptation's runtime version. Runtime assembly namespaces the copied UI, changes target guards for ZCode, supplies reversible structural anchors and semantic color mappings, replaces task/usage components with inactive adapters, and substitutes app-specific views.
 
@@ -17,3 +17,6 @@ In 0.3.1, usage is placed inline immediately before the native model selector wi
 In 0.4.0, the signed live-UI update protocol in `src/updates/` (GitHub release lookup, release envelope verification, two-generation atomic switch with rollback) is adapted from Codex Prism with this project's own release identity: `project.json` names this repository, the signed asset is `zcode-prism-ui.json`, the signed file list extends the upstream `UI_PARTS` with the `zcode/` adaptation layer, and `src/updates/publisher.pub` is the public half of a P-256 publisher key generated on the maintainer's own Windows account. It never queries the Codex Prism repository and does not trust its publisher key. The maintainer tools in `tools/` (CNG signing, signed packaging, privacy and attribution gate) are likewise adapted. Codex Prism's Windows update recovery and shortcut icon repair are not included.
 
 Also in 0.4.0, `src/anime-pets.js` adds a fourth vector companion, 小虎 (xiaohu), a grey-brown tabby kitten with a cream muzzle and chest, a ringed tail and a pink ruffled collar, drawn from the maintainer's own kitten photograph with native Canvas paths. It is not a third-party character. The species registries in the vendored `prism/src/config/schema.mjs`, `prism/src/runtime/mascot-companion.js`, `dock-views.js`, `dock.css`, `optics/rig.js` (whose spec alphabet gains `x`) and `optics/bond.js` list the new species, and `src/zcode-surfaces.css` renders it smoothly like the other vector actors.
+
+In 0.4.2, 小满 (xiaoman) is an original Canvas orange tabby companion drawn with reference to owner-provided photographs. The source photos and their metadata are not distributed.
+The same release adds 小葵 (xiaokui), an asymmetric calico, and 小新 (xiaoxin), a blue-eyed long-haired bicolor. Both are original Canvas illustrations based on owner-provided photos; source photos are not distributed.

@@ -6,7 +6,7 @@ const bondCore = (function (G) {
 
   const STORAGE_KEY = 'codex-prism:mascot-bond-v1';
   const EVENT_NAME = 'codex-prism:mascot-bond-updated';
-  const PET_SPECIES = Object.freeze(['clawd', 'cat', 'dragon', 'whale','doraemon','pikachu','totoro','xiaohu']);
+  const PET_SPECIES = Object.freeze(['clawd', 'cat', 'dragon', 'whale','doraemon','pikachu','totoro','xiaohu','xiaoman','xiaokui','xiaoxin']);
   const PET_SET = new Set(PET_SPECIES);
   const { isFinite: isFin } = Number;
   const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

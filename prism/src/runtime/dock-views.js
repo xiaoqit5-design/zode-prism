@@ -421,7 +421,7 @@ function bondPanel() {
 function mascotView(ui) {
   const pet = config.mascot, update = obj => patchConfig({mascot:obj});
   const title = text('桌面伙伴','Companions');
-  const names={cat:text('紫猫','Cat'),clawd:'Clawd',dragon:text('小龙','Dragon'),whale:text('蓝鲸','Whale'),doraemon:text('哆啦A梦','Doraemon'),pikachu:text('皮卡丘','Pikachu'),totoro:text('龙猫','Totoro'),xiaohu:text('小虎','Xiaohu')};
+  const names={cat:text('紫猫','Cat'),clawd:'Clawd',dragon:text('小龙','Dragon'),whale:text('蓝鲸','Whale'),doraemon:text('哆啦A梦','Doraemon'),pikachu:text('皮卡丘','Pikachu'),totoro:text('龙猫','Totoro'),xiaohu:text('小虎','Xiaohu'),xiaoman:text('小满','Xiaoman'),xiaokui:text('小葵','Xiaokui'),xiaoxin:text('小新','Xiaoxin')};
   const members=petLineup(pet), all=Object.keys(names);
   const custom=text('自由编队','Custom team');
   const winter=text('全员冬装','Winter wardrobe');

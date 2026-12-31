@@ -135,13 +135,13 @@ test('real daemon + isolated Chromium: original dock, scenes, gallery, video, pe
     await wait(()=>E(`document.querySelector('#zcode-prism-wallpaper-layer video')?.readyState>=2`),'imported video did not decode');
     await click('本地');assert.equal(await E(`${Q}.querySelectorAll('.scene-tile').length`),2);
     // Pets use the original multi-actor rig, ornaments and interactive controls.
-    await click('伙伴');assert.equal(await E(`${Q}.querySelectorAll('.portrait-button').length`),8);
+    await click('伙伴');assert.equal(await E(`${Q}.querySelectorAll('.portrait-button').length`),11);
     assert.equal(await E(`${Q}.querySelector('[aria-label="任务联动"]')===null`),true);
     await wait(()=>E(`!!document.querySelector('#zcode-prism-mascot-host canvas')`),'original companion rig not mounted');
     await click('双宠');await wait(()=>readConfig().mascot.group==='pair','pet group not saved');
     assert.equal(await E(`document.querySelectorAll('#zcode-prism-mascot-host canvas').length>=2`),true);
     await click('单只');
-    for(const [kind,label]of [['xiaohu','小虎'],['doraemon','哆啦A梦'],['pikachu','皮卡丘'],['totoro','龙猫']]){
+    for(const [kind,label]of [['xiaokui','小葵'],['xiaoxin','小新'],['xiaoman','小满'],['xiaohu','小虎'],['doraemon','哆啦A梦'],['pikachu','皮卡丘'],['totoro','龙猫']]){
       await click(label);await wait(()=>readConfig().mascot.species===kind,label+' selection not persisted');
       await wait(()=>E(`!!document.querySelector('[data-mascot-id="${kind}"] canvas')`),label+' actor not mounted');
       const pixels=await E(`(()=>{const c=document.querySelector('[data-mascot-id="${kind}"] canvas');return c.getContext('2d').getImageData(0,0,c.width,c.height).data.filter((v,i)=>i%4===3&&v>0).length})()`);
@@ -179,6 +179,32 @@ test('real daemon + isolated Chromium: original dock, scenes, gallery, video, pe
       }
       document.body.append(root);})()`);
     const review=await s.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.resolve('zcode-prism-anime-review.png'),Buffer.from(review.data,'base64'));
+    await E(`(()=>{${artSource}\nconst root=document.querySelector('#character-review');root.replaceChildren();
+      const title=document.createElement('h1');title.textContent='小满 · 你的橘猫伙伴';title.style.cssText='font-size:32px;font-weight:500';root.append(title);
+      const caption=document.createElement('p');caption.textContent='橘色虎斑 · M 字额纹 · 粉鼻子 · 环纹尾巴';caption.style.color='#e7bd84';root.append(caption);
+      const grid=document.createElement('div');grid.style.cssText='display:flex;gap:32px;margin-top:32px';root.append(grid);
+      for(const [pose,label]of [['idle','陪你工作'],['happy','摸摸小满'],['sleep','蜷起来睡一会']]){
+        const box=document.createElement('section');box.style.cssText='width:280px;padding:24px;border-radius:28px;background:#ffffff07;border:1px solid #ffffff12;text-align:center';
+        const c=document.createElement('canvas');c.width=480;c.height=520;c.style.cssText='width:240px;height:260px';const ctx=c.getContext('2d');const part=animePets.layers('xiaoman',pose,0,{noShadow:true})[0];animePets.paint(ctx,part,0,0,480,520);box.append(c);
+        const name=document.createElement('p');name.textContent=label;box.append(name);grid.append(box);
+      }
+    })()`);
+    const xiaomanShot=await s.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.resolve('zcode-prism-xiaoman-preview.png'),Buffer.from(xiaomanShot.data,'base64'));
+    await E(`(()=>{${artSource}\nconst root=document.querySelector('#character-review');root.replaceChildren();
+      const title=document.createElement('h1');title.textContent='小满 · 小葵 · 小新';title.style.cssText='font-size:32px;font-weight:500';root.append(title);
+      const subtitle=document.createElement('p');subtitle.textContent='属于你的三个伙伴';subtitle.style.color='#adbdce';root.append(subtitle);
+      const grid=document.createElement('div');grid.style.cssText='display:flex;gap:24px;margin-top:20px';root.append(grid);
+      for(const [kind,label,detail]of [['xiaoman','小满','橘色虎斑 · 粉鼻子'],['xiaokui','小葵','黑橘分脸 · 白胸白爪'],['xiaoxin','小新','蓝眼睛 · 长毛围脖']]){
+        const card=document.createElement('section');card.style.cssText='width:300px;padding:24px;border-radius:28px;background:#ffffff07;border:1px solid #ffffff12;text-align:center';
+        const title=document.createElement('h2');title.textContent=label;card.append(title);
+        function pic(pose,w,h){const c=document.createElement('canvas');c.width=w*2;c.height=h*2;c.style.cssText='width:'+w+'px;height:'+h+'px';const ctx=c.getContext('2d'),part=animePets.layers(kind,pose,0,{noShadow:true})[0];animePets.paint(ctx,part,0,0,c.width,c.height);return c;}
+        card.append(pic('idle',230,245));const note=document.createElement('p');note.textContent=detail;note.style.color='#bdc7d1';card.append(note);
+        const row=document.createElement('div');row.append(pic('happy',105,112),pic('sleep',105,112));card.append(row);grid.append(card);
+      }
+    })()`);
+    const familyShot=await s.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.resolve('zcode-prism-family-preview.png'),Buffer.from(familyShot.data,'base64'));
+
+
     await E(`document.getElementById('character-review').remove()`);
     await click('壁纸');await click('精选');await click('极光湾');
     await wait(()=>readConfig().wallpaper.scene==='aurora','scene switch failed');

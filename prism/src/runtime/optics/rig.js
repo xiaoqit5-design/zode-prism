@@ -1183,10 +1183,10 @@ const mascotRig = (function (G) {
   }
 
   // Mascot roster codec (5 presets + dual alias, 0/1 flags, max 4)
-  const MASCOT_SPECIES_ORDER = ['c', 'k', 'd', 'w', 'a', 'p', 't', 'x'];
+  const MASCOT_SPECIES_ORDER = ['c', 'k', 'd', 'w', 'a', 'p', 't', 'x', 'm', 'u', 'n'];
   const MASCOT_MAX_PER_SPECIES = 1;
   const MASCOT_MAX_TOTAL = 4;
-  const mkR = (c, k, d, w, m) => ({ c, k, d, w, a:0,p:0,t:0,x:0,minis: !!m });
+  const mkR = (c, k, d, w, m) => ({ c, k, d, w, a:0,p:0,t:0,x:0,m:0,u:0,n:0,minis: !!m });
   const MASCOT_PRESET_MAP = { off: mkR(0, 0, 0, 0), crab: mkR(1, 1, 0, 0), dual: mkR(1, 1, 0, 0), minis: mkR(1, 1, 0, 0, 1), quad: mkR(1, 1, 1, 1), 'quad-minis': mkR(1, 1, 1, 1, 1) };
 
   function parseMascotSpec(raw) {
@@ -1194,7 +1194,7 @@ const mascotRig = (function (G) {
     if (typeof raw !== 'string') return null;
     if (hasOwn(MASCOT_PRESET_MAP, raw)) return { ...MASCOT_PRESET_MAP[raw] };
     if (!raw.startsWith('r:') || raw.length <= 2) return null;
-    const m = /^r:(?:([ckdwaptx][0-4](?:,[ckdwaptx][0-4])*)?(\+m)?)$/.exec(raw);
+    const m = /^r:(?:([ckdwaptxmun][0-4](?:,[ckdwaptxmun][0-4])*)?(\+m)?)$/.exec(raw);
     if (!m) return null;
     const out = mkR(0, 0, 0, 0, m[2]);
     const seen = new Set();
@@ -1362,6 +1362,9 @@ const mascotRig = (function (G) {
       { key: 'p', kind: 'pikachu', label: '皮卡丘', basePhase: 18 },
       { key: 't', kind: 'totoro', label: '龙猫', basePhase: 27 },
       { key: 'x', kind: 'xiaohu', label: '小虎', basePhase: 12 },
+      { key: 'm', kind: 'xiaoman', label: '小满', basePhase: 22 },
+      { key: 'u', kind: 'xiaokui', label: '小葵', basePhase: 16 },
+      { key: 'n', kind: 'xiaoxin', label: '小新', basePhase: 30 },
     ];
     const buildRosterSpecs = (r) => {
       const specs = [];
